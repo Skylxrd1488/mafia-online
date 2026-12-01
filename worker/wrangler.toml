@@ -1,0 +1,6 @@
+name = "mafia-online-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# SUPABASE_URL добавь через Cloudflare Dashboard или wrangler secret.

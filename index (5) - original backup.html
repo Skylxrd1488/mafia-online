@@ -1,0 +1,3130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0f">
+<title>MAFIA — The City Never Sleeps</title>
+<!-- Telegram Mini App SDK: грузится асинхронно, вне Telegram ни на что не влияет -->
+<script src="https://telegram.org/js/telegram-web-app.js" async id="tg-sdk"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   1. ДИЗАЙН-ТОКЕНЫ — минималистичная тема
+   Один акцентный цвет (красный), плоские поверхности, тонкие линии.
+   ===================================================================== */
+:root {
+  color-scheme: dark;
+  --bg: #0d0d0f;
+  --surface: #151517;
+  --surface-2: #1c1c1f;
+  --line: #27272b;
+  --line-2: #3a3a40;
+  --ink: #ecebe7;
+  --muted: #8e8c86;
+  --faint: #5f5d58;
+  --accent: #d23a44;
+  --accent-hi: #e5525b;
+  --town: #83c3ad;
+  --mafia: #e0565f;
+  --maniac: #a995da;
+  --r: 12px;
+  --r-sm: 8px;
+  --font-head: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --font: 'Golos Text', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+/* День — чуть более тёплый и светлый фон */
+body.is-day { --bg: #13120f; --surface: #1b1a17; --surface-2: #23211e; --line: #2e2c28; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; -webkit-text-size-adjust: 100%; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  min-height: 100%; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 16px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  transition: background-color 1.2s ease;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3, h4 { font-family: var(--font-head); font-weight: 600; line-height: 1.2; }
+h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); }
+h3 { font-size: 1rem; }
+h4 { font-size: .95rem; }
+p { max-width: 66ch; }
+
+/* =====================================================================
+   2. БАЗА: панели, кнопки, подсказки
+   ===================================================================== */
+#app { min-height: 100vh; padding: 0 clamp(14px, 3vw, 32px) 48px; max-width: 1120px; margin: 0 auto; }
+.screen { animation: screenIn .35s var(--ease); padding-top: 20px; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(6px); } }
+
+.glass { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.panel { padding: clamp(16px, 2.6vw, 26px); margin-bottom: 16px; }
+.panel h3 { margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.center { text-align: center; }
+.center p { margin-left: auto; margin-right: auto; }
+.muted { color: var(--muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: var(--r-sm); border: 1px solid transparent;
+  font-weight: 600; font-size: .95rem; white-space: nowrap;
+  transition: background .2s, border-color .2s, color .2s, opacity .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:disabled { opacity: .35; }
+.btn-lg { min-height: 50px; padding: 0 26px; font-size: 1rem; }
+.btn-small { min-height: 34px; padding: 0 12px; font-size: .85rem; }
+.btn-gold, .btn-primary { background: var(--ink); color: #111; }
+.btn-gold:hover:not(:disabled), .btn-primary:hover:not(:disabled) { background: #fff; }
+.btn-wine { background: var(--accent); color: #fff; }
+.btn-wine:hover:not(:disabled) { background: var(--accent-hi); }
+.btn-glass { border-color: var(--line-2); }
+.btn-glass:hover:not(:disabled) { border-color: var(--muted); }
+.btn-ghost { color: var(--muted); }
+.btn-ghost:hover:not(:disabled) { color: var(--ink); }
+
+.icon-btn { width: 36px; height: 36px; border-radius: var(--r-sm); display: inline-grid; place-items: center; color: var(--muted); border: 1px solid var(--line); }
+.icon-btn:hover { color: var(--ink); border-color: var(--line-2); }
+
+.hint { margin: 14px 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--line-2); color: var(--muted); font-size: .9rem; text-align: left; }
+
+/* =====================================================================
+   3. ГЛАВНОЕ МЕНЮ
+   ===================================================================== */
+.menu { min-height: var(--tg-viewport-stable-height, 100vh); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; text-align: center; padding-top: 0; }
+.logo-title { font-family: var(--font-head); font-weight: 800; font-size: clamp(3.4rem, 14vw, 7.5rem); line-height: 1; letter-spacing: .04em; animation: logoIn 1.2s var(--ease) both; }
+.logo-title::after { content: ''; display: block; width: 56px; height: 3px; background: var(--accent); margin: 22px auto 0; animation: lineIn 1s .5s var(--ease) both; }
+@keyframes logoIn { from { opacity: 0; letter-spacing: .3em; } }
+@keyframes lineIn { from { width: 0; } }
+.logo-sub { margin-top: 14px; color: var(--muted); font-size: 1rem; letter-spacing: .02em; animation: fadeIn 1s .8s both; }
+@keyframes fadeIn { from { opacity: 0; } }
+.menu-buttons { display: grid; gap: 10px; width: min(320px, 100%); background: none; border: 0; animation: fadeIn .8s .4s both; }
+.menu-foot { color: var(--faint); font-size: .85rem; }
+.menu-score { display: flex; gap: 20px; justify-content: center; color: var(--muted); font-size: .88rem; flex-wrap: wrap; }
+.menu-score b { color: var(--ink); font-weight: 600; }
+
+/* =====================================================================
+   4. ОБЩАЯ РАСКЛАДКА ЭКРАНОВ
+   ===================================================================== */
+.screen-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin-bottom: 20px; }
+.screen-head h2 { text-align: center; }
+.sh-spacer { width: 90px; }
+@media (max-width: 560px) { .sh-spacer { width: 0; } .screen-head { grid-template-columns: auto 1fr; } }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.with-chat { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .two-col, .with-chat { grid-template-columns: 1fr; } }
+
+/* Игровая шапка — тонкая полоса, а не карточка */
+.game-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  padding: 12px 0; background: var(--bg); border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  transition: background-color 1.2s ease;
+}
+.gh-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.gh-logo { font-family: var(--font-head); font-weight: 800; letter-spacing: .06em; }
+.gh-phase { font-size: .9rem; font-weight: 600; }
+.gh-phase.night { color: var(--ink); }
+.gh-phase.day { color: var(--ink); }
+.gh-alive { color: var(--muted); font-size: .88rem; }
+.gh-alive b { color: var(--ink); font-weight: 600; }
+.gh-actions { display: flex; gap: 2px; flex-wrap: wrap; }
+.hdr-btn { padding: 6px 10px; border-radius: 6px; font-size: .85rem; color: var(--muted); }
+.hdr-btn:hover { color: var(--ink); background: var(--surface-2); }
+@media (max-width: 600px) { .gh-logo, .gh-alive { display: none; } .hdr-btn { padding: 6px 7px; font-size: .8rem; } }
+
+/* =====================================================================
+   5. КАРТОЧКИ ИГРОКОВ
+   ===================================================================== */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; margin: 16px 0; }
+@media (max-width: 420px) { .pgrid { grid-template-columns: repeat(2, 1fr); } }
+.pcard {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 16px 8px 12px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line);
+  transition: border-color .15s, opacity .2s;
+}
+button.pcard:hover:not(:disabled) { border-color: var(--line-2); }
+.pcard.selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pcard.target-mafia.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pcard.dead { opacity: .35; }
+.pcard.disabled { opacity: .3; }
+.pc-num { position: absolute; top: 8px; left: 10px; font-size: .72rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+.pc-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: .95rem; border: 1px solid var(--line-2); color: var(--ink); margin-bottom: 4px; }
+.pc-name { font-weight: 600; font-size: .95rem; line-height: 1.25; word-break: break-word; }
+.pc-status { font-size: .76rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.pc-role { font-size: .74rem; font-weight: 600; }
+.pc-extra { font-size: .76rem; color: var(--ink); }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot.ok { background: var(--town); }
+.dot.off { background: var(--faint); }
+.team-town { color: var(--town); }
+.team-mafia { color: var(--mafia); }
+.team-maniac { color: var(--maniac); }
+
+/* =====================================================================
+   6. НАСТРОЙКА ПАРТИИ
+   ===================================================================== */
+.step-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font: 600 .78rem var(--font); border: 1px solid var(--line-2); color: var(--muted); }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 4px 0 12px; }
+.stepper button { width: 44px; height: 44px; border-radius: 50%; font-size: 1.3rem; border: 1px solid var(--line-2); }
+.stepper button:hover:not(:disabled) { border-color: var(--muted); }
+.stepper button:disabled { opacity: .3; }
+.stepper-val { text-align: center; min-width: 90px; }
+.stepper-val b { display: block; font-family: var(--font-head); font-weight: 600; font-size: 2.2rem; line-height: 1.1; }
+.stepper-val small { color: var(--muted); }
+.range { width: 100%; accent-color: var(--ink); margin-bottom: 16px; }
+.names-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+.names-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.name-field { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-2); padding: 0 2px; transition: border-color .2s; }
+.name-field:focus-within { border-color: var(--ink); }
+.name-field.err { border-color: var(--accent); }
+.name-field span { color: var(--faint); font-size: .8rem; min-width: 18px; font-variant-numeric: tabular-nums; }
+.name-field input { flex: 1; min-width: 0; background: none; border: 0; padding: 9px 0; outline: none; }
+.role-toggles { display: grid; gap: 0; }
+.role-toggle { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.role-toggle:last-child { border-bottom: 0; }
+.role-toggle .rt-icon { font-size: 1.2rem; width: 28px; text-align: center; filter: grayscale(1); opacity: .7; }
+.role-toggle.on .rt-icon { filter: none; opacity: 1; }
+.role-toggle .rt-name { font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.role-toggle .rt-desc { font-size: .8rem; color: var(--muted); display: block; }
+.switch { width: 34px; height: 20px; border-radius: 999px; background: var(--line-2); position: relative; flex: none; transition: background .2s; display: inline-block; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .2s var(--ease), background .2s; }
+.role-toggle.on .switch, .switch.on { background: var(--ink); }
+.role-toggle.on .switch::after, .switch.on::after { transform: translateX(14px); background: #111; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 560px) { .seg { grid-template-columns: 1fr; } }
+.seg button { padding: 12px; border-radius: var(--r-sm); border: 1px solid var(--line); text-align: left; transition: border-color .2s; }
+.seg button.on { border-color: var(--ink); }
+.seg b { display: block; font-weight: 600; }
+.seg small { color: var(--muted); font-size: .78rem; line-height: 1.4; display: block; margin-top: 4px; }
+.comp { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-2); font-size: .85rem; }
+.chip b { font-weight: 600; }
+.msg { padding: 10px 14px; border-radius: var(--r-sm); font-size: .9rem; margin-bottom: 8px; border: 1px solid var(--line-2); }
+.msg.err { border-color: var(--accent); color: #f2a3a8; }
+.msg.warn { color: var(--muted); }
+.summary-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+/* =====================================================================
+   7. РАЗДАЧА РОЛЕЙ
+   ===================================================================== */
+.reveal-wrap { max-width: 480px; margin: 0 auto; text-align: center; }
+.progress { height: 2px; background: var(--line); margin: 4px 0 18px; }
+.progress i { display: block; height: 100%; background: var(--ink); transition: width .4s var(--ease); }
+.pass-card { padding: 40px 24px; }
+.pass-card p { margin: 10px auto 26px; color: var(--muted); }
+.pass-avatar { width: 80px; height: 80px; margin: 18px auto 14px; border-radius: 50%; display: grid; place-items: center; font: 600 2rem var(--font-head); border: 1px solid var(--line-2); }
+.pass-step { color: var(--muted); font-size: .88rem; }
+.role-card { padding: 36px 24px; animation: flipIn .5s var(--ease); }
+@keyframes flipIn { from { opacity: 0; transform: scale(.97); } }
+.role-card.t-mafia { border-color: var(--mafia); }
+.role-card.t-town { border-color: var(--line-2); }
+.role-card.t-maniac { border-color: var(--maniac); }
+.role-icon { font-size: 2.6rem; line-height: 1; margin-bottom: 14px; }
+.role-name { font-size: clamp(1.7rem, 6vw, 2.3rem); margin-top: 4px; }
+.role-team { font-weight: 600; font-size: .9rem; margin: 6px 0 18px; }
+.role-desc { margin: 0 auto 10px; }
+.role-goal { color: var(--muted); font-size: .92rem; margin: 0 auto 18px; }
+.mates { margin: 0 auto 22px; padding: 12px; border-radius: var(--r-sm); border: 1px solid var(--mafia); max-width: 360px; font-size: .92rem; }
+
+/* =====================================================================
+   8. НОЧЬ
+   ===================================================================== */
+.night-steps { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.nd { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .85rem; border: 1px solid var(--line); opacity: .35; filter: grayscale(1); }
+.nd.done { opacity: .6; }
+.nd.cur { opacity: 1; filter: none; border-color: var(--ink); }
+.night-panel { text-align: center; }
+.night-role-icon { font-size: 2.2rem; margin-bottom: 8px; }
+.night-prompt { margin: 10px auto 0; color: var(--muted); }
+.action-bar { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.secret-box { padding: 22px 10px 6px; }
+.secret-box p { margin: 10px auto 22px; color: var(--muted); }
+.check-res { margin: 0 auto 22px; padding: 22px; border-radius: var(--r); max-width: 400px; border: 1px solid var(--line-2); animation: flipIn .4s var(--ease); }
+.check-res h3 { justify-content: center; margin: 4px 0; font-size: 1.3rem; }
+.check-res.bad { border-color: var(--mafia); }
+.check-res.bad h3 { color: var(--mafia); }
+.check-res.good { border-color: var(--town); }
+.check-res.good h3 { color: var(--town); }
+
+/* =====================================================================
+   9. ДЕНЬ: УТРО, ОБСУЖДЕНИЕ, ГОЛОСОВАНИЕ
+   ===================================================================== */
+.death-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 6px; }
+.death-item { padding: 14px 22px; border-radius: var(--r); border: 1px solid var(--accent); min-width: 180px; animation: flipIn .5s var(--ease) both; }
+.death-item b { font-family: var(--font-head); font-weight: 600; font-size: 1.15rem; display: block; margin: 2px 0; }
+.death-item small { color: var(--muted); }
+.calm { font-family: var(--font-head); font-weight: 600; font-size: 1.1rem; margin: 18px 0 6px; }
+.banner-win { margin-top: 16px; padding: 12px; border-radius: var(--r-sm); border: 1px solid var(--ink); font-weight: 600; }
+
+.timer-wrap { display: grid; place-items: center; margin: 14px 0 18px; }
+.ring { width: clamp(170px, 36vw, 220px); height: auto; transform: rotate(-90deg); grid-area: 1 / 1; }
+.ring circle { fill: none; stroke-width: 3; }
+.ring-bg { stroke: var(--line); }
+.ring-fg { stroke: var(--ink); stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .3s; }
+.ring-fg.low { stroke: var(--accent); }
+.timer-center { grid-area: 1 / 1; text-align: center; }
+.timer-text { font-family: var(--font-head); font-weight: 500; font-size: clamp(2.2rem, 7vw, 3rem); font-variant-numeric: tabular-nums; }
+.timer-label { color: var(--muted); font-size: .85rem; }
+.timer-controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+
+.voter-box { text-align: center; }
+.voter-name { font-size: clamp(1.5rem, 5vw, 2.1rem); margin: 6px 0 2px; }
+.timer-pill { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-weight: 600; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.timer-pill.low { border-color: var(--accent); color: var(--accent-hi); }
+.host-rows { display: grid; gap: 6px; margin: 14px 0; }
+.hv-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 480px) { .hv-row { grid-template-columns: 1fr; } }
+.hv-row b { color: var(--faint); font-weight: 500; margin-right: 6px; }
+select, .fld input { width: 100%; padding: 9px 10px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line-2); outline: none; }
+select:focus, .fld input:focus { border-color: var(--ink); }
+.tally { display: grid; gap: 10px; margin: 16px 0; }
+.tally-row { display: grid; grid-template-columns: minmax(110px, 200px) 1fr 36px; gap: 12px; align-items: center; font-size: .92rem; }
+.tally-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.tally-bar i { display: block; height: 100%; border-radius: 999px; background: var(--muted); width: 0; animation: grow .9s var(--ease) forwards; }
+.tally-row.lead .tally-bar i { background: var(--accent); }
+@keyframes grow { to { width: var(--w); } }
+.tally-row.lead .tally-name { font-weight: 600; }
+.tally-num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+details.ballots { margin-top: 10px; color: var(--muted); font-size: .9rem; }
+details.ballots summary { cursor: pointer; color: var(--ink); }
+details.ballots ul { list-style: none; margin-top: 8px; display: grid; gap: 4px; }
+
+/* =====================================================================
+   10. ЧАТ
+   ===================================================================== */
+.chat { display: flex; flex-direction: column; gap: 12px; }
+.chat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.chat-head h3 { margin: 0; }
+.chat-head .muted { font-size: .82rem; }
+.chat-log { display: flex; flex-direction: column; gap: 8px; max-height: 340px; min-height: 120px; overflow-y: auto; padding-right: 4px; }
+.chat-empty { color: var(--faint); font-size: .88rem; margin: auto 0; text-align: center; }
+.chat-msg { padding: 9px 12px; border-radius: var(--r-sm); background: var(--surface-2); animation: flipIn .25s var(--ease); }
+.cm-head { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; }
+.cm-author { font-weight: 600; }
+.cm-meta { color: var(--faint); }
+.cm-text { font-size: .92rem; margin-top: 2px; word-break: break-word; }
+.cm-guess { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line-2); font-size: .78rem; color: var(--muted); }
+.cm-guess.ok { border-color: var(--town); color: var(--town); }
+.cm-guess.bad { border-color: var(--line-2); color: var(--faint); text-decoration: line-through; }
+.chat-compose { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fld { display: grid; gap: 4px; font-size: .78rem; color: var(--muted); }
+.fld-wide { grid-column: 1 / -1; }
+.chat-compose .btn { grid-column: 1 / -1; }
+.drawer-body .chat-log { max-height: none; }
+.guess-score { list-style: none; display: grid; gap: 6px; margin-bottom: 14px; }
+.guess-score li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+
+/* =====================================================================
+   11. ФИНАЛ, ПРАВИЛА, СТАТИСТИКА, НАСТРОЙКИ
+   ===================================================================== */
+.over-hero { text-align: center; padding: 48px 20px; }
+.over-title { font-size: clamp(1.9rem, 6vw, 3rem); margin: 0 0 10px; animation: logoIn 1s var(--ease) both; }
+.over-hero.w-mafia .over-title { color: var(--mafia); }
+.over-hero.w-maniac .over-title { color: var(--maniac); }
+.over-hero.w-town .over-title { color: var(--town); }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.stat { padding: 16px; background: var(--surface); text-align: center; }
+.stat b { display: block; font-family: var(--font-head); font-weight: 500; font-size: 1.7rem; line-height: 1.2; }
+.stat small { color: var(--muted); }
+.log-list { list-style: none; display: grid; gap: 0; max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.log-list li { padding: 8px 0 8px 12px; border-left: 2px solid var(--line-2); font-size: .9rem; }
+.log-list li.k-death { border-left-color: var(--accent); }
+.log-list li.k-vote { border-left-color: var(--ink); }
+.log-list li.k-secret { border-left-color: var(--maniac); color: var(--muted); }
+.log-list li small { color: var(--faint); margin-right: 8px; }
+.rules-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 20px; }
+.rule-role { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.rr-icon { font-size: 1.4rem; width: 28px; text-align: center; }
+.rule-role h4 small { font: 500 .75rem var(--font); margin-left: 8px; }
+.rule-role p { font-size: .88rem; color: var(--muted); margin-top: 4px; }
+.rules ol, .rules ul { padding-left: 20px; display: grid; gap: 8px; }
+.rules p + p { margin-top: 10px; }
+.order-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.setting-row:last-child { border-bottom: 0; }
+.setting-row .sr-label b { display: block; font-weight: 600; }
+.setting-row .sr-label small { color: var(--muted); }
+.setting-row .sr-ctrl { display: flex; align-items: center; gap: 12px; min-width: 220px; flex: 1; justify-content: flex-end; }
+.setting-row input[type=range] { flex: 1; accent-color: var(--ink); max-width: 220px; }
+.setting-row .val { min-width: 90px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.setting-row select { max-width: 220px; }
+.winbar { height: 6px; border-radius: 999px; overflow: hidden; display: flex; background: var(--line); margin: 16px 0 4px; }
+.winbar i { display: block; height: 100%; }
+.hist { list-style: none; display: grid; }
+.hist li { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.hist li span { color: var(--muted); }
+.empty { color: var(--muted); text-align: center; padding: 20px; }
+
+/* =====================================================================
+   12. ОВЕРЛЕИ
+   ===================================================================== */
+.phase-overlay { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; cursor: pointer; }
+.phase-overlay.show { display: flex; animation: fadeIn .6s ease both; }
+.phase-overlay.hide { animation: fadeOut .6s ease forwards; }
+@keyframes fadeOut { to { opacity: 0; } }
+.phase-overlay.night { background: #000; }
+.phase-overlay.day { background: #191612; }
+.po-title { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.7rem, 6vw, 3.4rem); letter-spacing: .14em; animation: track 2.2s var(--ease) both; }
+.po-title::after { content: ''; display: block; width: 48px; height: 2px; margin: 22px auto 0; background: var(--accent); animation: lineIn 1.2s .6s var(--ease) both; }
+.phase-overlay.day .po-title::after { background: var(--ink); }
+@keyframes track { from { letter-spacing: .4em; opacity: 0; } }
+.po-sub { margin-top: 16px; color: var(--muted); animation: fadeIn 1s .6s both; }
+.po-skip { margin-top: 36px; font-size: .78rem; color: var(--faint); }
+
+.modal { position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.65); }
+.modal.show { display: flex; animation: fadeIn .2s; }
+.modal-card { max-width: 400px; width: 100%; padding: 24px; animation: screenIn .25s var(--ease); }
+.modal-card p { color: var(--muted); margin: 10px 0 20px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+.drawer-back { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.drawer-back.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 91; width: min(540px, 100%); transform: translateX(105%); transition: transform .35s var(--ease); display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.drawer.open { transform: none; }
+.drawer-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tabs { display: flex; gap: 2px; border: 1px solid var(--line); padding: 3px; border-radius: var(--r-sm); }
+.tabs button { padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: .86rem; color: var(--muted); }
+.tabs button.on { background: var(--ink); color: #111; }
+.drawer-body { overflow-y: auto; flex: 1; padding-right: 4px; }
+.drawer-body .log-list { max-height: none; }
+.drawer-sum { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 130; transform: translate(-50%, 160%); padding: 10px 18px; border-radius: var(--r-sm); background: var(--ink); color: #111; font-weight: 600; font-size: .9rem; transition: transform .3s var(--ease); max-width: calc(100% - 32px); text-align: center; }
+.toast.show { transform: translate(-50%, 0); }
+
+
+/* =====================================================================
+   13. ИЛЛЮСТРАЦИИ РОЛЕЙ
+   ===================================================================== */
+.art-frame {
+  position: relative; width: min(230px, 64vw); aspect-ratio: 4 / 5; margin: 0 auto 24px;
+  border-radius: 16px; overflow: hidden; border: 1px solid var(--art, var(--line-2));
+  box-shadow: 0 0 0 6px var(--surface), 0 0 0 7px var(--line), 0 34px 70px -28px var(--art, #000);
+}
+.art-frame.small { width: 120px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--line), 0 20px 40px -20px var(--art, #000); }
+.art-frame svg { display: block; width: 100%; height: 100%; }
+.art-frame::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.16) 50%, transparent 62%);
+  transform: translateX(-120%);
+}
+/* Переворот карты при открытии роли, медленный наезд и блик */
+.role-card .art-frame { animation: cardFlip 1s var(--ease) both; }
+.role-card .art-frame svg { animation: kenburns 10s ease-out both; transform-origin: 50% 45%; }
+.role-card .art-frame::after { animation: shine 1.4s .9s ease-out both; }
+@keyframes cardFlip { from { transform: perspective(900px) rotateY(95deg) scale(.92); opacity: 0; } 55% { opacity: 1; } }
+@keyframes kenburns { from { transform: scale(1.12); } }
+@keyframes shine { to { transform: translateX(120%); } }
+.card-back { width: min(180px, 50vw); margin: 18px auto 20px; animation: floaty 3.2s ease-in-out infinite alternate; --art: #d23a44; }
+@keyframes floaty { to { transform: translateY(-6px); } }
+.role-art .ra-glow { animation: artGlow 5s ease-in-out infinite; }
+@keyframes artGlow { 50% { opacity: .55; } }
+.role-art .ra-eyes { animation: eyes 5s infinite; }
+@keyframes eyes { 0%, 90%, 100% { opacity: 1; } 93%, 96% { opacity: .1; } }
+.role-art .ra-smoke { stroke-dasharray: 10 8; animation: smoke 5s linear infinite; }
+@keyframes smoke { to { stroke-dashoffset: -144; } }
+.role-art.mini .ra-glow, .role-art.mini .ra-smoke { animation: none; }
+.pc-avatar.has-art { width: 52px; height: 52px; overflow: hidden; border-color: var(--art); }
+.pc-avatar.has-art svg { display: block; width: 100%; height: 100%; }
+.rr-art { width: 64px; flex: none; align-self: flex-start; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; border: 1px solid var(--art, var(--line-2)); }
+.rr-art svg { display: block; width: 100%; height: 100%; }
+
+/* Внутри Telegram */
+.in-telegram body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.in-telegram input, .in-telegram select { -webkit-user-select: text; user-select: text; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body class="is-night">
+
+<!-- Основное приложение: экраны рендерятся сюда -->
+<main id="app"></main>
+
+<!-- Анимация смены дня и ночи -->
+<div class="phase-overlay" id="phase-overlay" role="status" aria-live="polite"></div>
+
+<!-- Окно подтверждения -->
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+
+<!-- Выдвижная панель: игроки и журнал -->
+<div class="drawer-back" id="drawer-back" data-action="close-drawer"></div>
+<aside class="drawer" id="drawer" aria-label="Игроки и журнал"></aside>
+
+<!-- Всплывающие уведомления -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   АРХИТЕКТУРА
+   ---------------------------------------------------------------------
+   Экраны вне партии: menu → setup / rules / settings / stats.
+   Фазы партии (game.phase):
+     reveal     — раздача ролей с передачей устройства
+     night      — ведущий по очереди будит роли (NIGHT_ORDER)
+     morning    — объявление итогов ночи
+     discussion — обсуждение с таймером
+     vote       — голосование (по очереди или через ведущего)
+     voteResult — итоги голосования, переголосование при ничьей
+     over       — экран победы и статистика
+   После каждой смерти вызывается checkWin().
+   Все экраны рендерятся функциями render*() в #app,
+   клики обрабатываются одним делегированным обработчиком (ACTIONS).
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. УТИЛИТЫ
+   --------------------------------------------------------------------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+/** Экранирование пользовательского текста перед вставкой в HTML */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Криптостойкое случайное число в диапазоне [0, max) */
+function randInt(max) {
+  try {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] % max;
+  } catch (e) {
+    return Math.floor(Math.random() * max);
+  }
+}
+
+/** Перемешивание Фишера — Йетса */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const fmtTime = (s) => {
+  s = Math.max(0, Math.ceil(s));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+
+/** Русское склонение: plural(5, 'игрок', 'игрока', 'игроков') */
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
+}
+
+function initials(name) {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+/** Безопасная работа с LocalStorage (в некоторых режимах браузера он недоступен) */
+const Store = {
+  get(key, def) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw == null) return def;
+      const v = JSON.parse(raw);
+      return v == null ? def : v;
+    } catch (e) {
+      return def;
+    }
+  },
+  set(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* хранилище недоступно — игра работает без сохранения */ }
+  },
+  remove(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  }
+};
+
+
+/* ---------------------------------------------------------------------
+   1.1 ИНТЕГРАЦИЯ С TELEGRAM MINI APP
+   Библиотека Telegram грузится асинхронно и не тормозит запуск.
+   В обычном браузере (или без интернета) все вызовы просто ничего не делают.
+   --------------------------------------------------------------------- */
+const TG = {
+  app: null,
+
+  /** Подключение после загрузки telegram-web-app.js */
+  attach() {
+    try {
+      const w = window.Telegram && window.Telegram.WebApp;
+      if (!w || !w.initData) return; // открыто не в Telegram
+      this.app = w;
+      document.documentElement.classList.add('in-telegram');
+      w.ready();
+      w.expand();
+      if (this.ok('7.7') && w.disableVerticalSwipes) w.disableVerticalSwipes(); // свайп вниз не закрывает игру
+      if (this.ok('6.1')) w.BackButton.onClick(() => this.onBack());
+      this.colors();
+      this.sync(!!document.querySelector('#app .menu'));
+    } catch (e) { this.app = null; }
+  },
+
+  /** Поддерживает ли установленный Telegram нужную версию API */
+  ok(v) {
+    try { return !!this.app && (!this.app.isVersionAtLeast || this.app.isVersionAtLeast(v)); } catch (e) { return false; }
+  },
+
+  /** Цвет шапки и фона Telegram — в тон текущей фазе (ночь / день) */
+  colors() {
+    if (!this.ok('6.9')) return;
+    try {
+      const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0d0d0f';
+      this.app.setHeaderColor(bg);
+      this.app.setBackgroundColor(bg);
+      if (this.ok('7.10') && this.app.setBottomBarColor) this.app.setBottomBarColor(bg);
+    } catch (e) { /* ignore */ }
+  },
+
+  /** После каждой смены экрана: кнопка «Назад» и защита от случайного закрытия партии */
+  sync(isMenu) {
+    if (!this.app) return;
+    try {
+      if (this.ok('6.1')) { if (isMenu) this.app.BackButton.hide(); else this.app.BackButton.show(); }
+      if (this.ok('6.2')) {
+        if (game && game.phase !== 'over') this.app.enableClosingConfirmation();
+        else this.app.disableClosingConfirmation();
+      }
+    } catch (e) { /* ignore */ }
+  },
+
+  /** Системная кнопка «Назад»: закрывает окно/панель, иначе — в меню (партия ставится на паузу) */
+  onBack() {
+    const m = $('#modal');
+    if (m.classList.contains('show')) { m.classList.remove('show'); m.innerHTML = ''; m.onclick = null; return; }
+    if ($('#drawer').classList.contains('open')) { closeDrawer(); return; }
+    if ($('#phase-overlay').classList.contains('show')) return; // идёт смена дня и ночи
+    if (game && game.phase !== 'over' && $('.game-header')) { ACTIONS['exit-menu'](); return; }
+    closeDrawer();
+    renderMenu();
+  },
+
+  /** Вибрация: light / medium / heavy, select, success / warning / error */
+  haptic(kind = 'light') {
+    if (!this.ok('6.1')) return;
+    try {
+      const h = this.app.HapticFeedback;
+      if (kind === 'select') h.selectionChanged();
+      else if (kind === 'success' || kind === 'warning' || kind === 'error') h.notificationOccurred(kind);
+      else h.impactOccurred(kind);
+    } catch (e) { /* ignore */ }
+  }
+};
+
+/* ---------------------------------------------------------------------
+   2. ИГРОВЫЕ ДАННЫЕ: РОЛИ, СЛОЖНОСТЬ, ПОРЯДОК НОЧИ
+   --------------------------------------------------------------------- */
+const TEAMS = {
+  town: { name: 'Мирный город' },
+  mafia: { name: 'Мафия' },
+  maniac: { name: 'Одиночка' }
+};
+
+const ROLES = {
+  civilian: {
+    name: 'Мирный житель', team: 'town', icon: '🏘️',
+    desc: 'Обычный горожанин без ночных способностей. Днём слушает, задаёт вопросы и голосует, чтобы вычислить мафию.',
+    goal: 'Изгнать всю мафию и маньяка.'
+  },
+  mafia: {
+    name: 'Мафия', team: 'mafia', icon: '🔫',
+    desc: 'Член криминального клана. Знает своих напарников. Ночью вместе с кланом выбирает жертву, днём притворяется мирным.',
+    goal: 'Сравняться числом с остальными живыми игроками.'
+  },
+  don: {
+    name: 'Дон мафии', team: 'mafia', icon: '🎩',
+    desc: 'Глава клана. Последнее слово в ночном выстреле за ним. После выстрела Дон отдельно проверяет одного игрока и узнаёт, Комиссар ли он.',
+    goal: 'Найти Комиссара и привести клан к власти.'
+  },
+  commissar: {
+    name: 'Комиссар', team: 'town', icon: '⭐',
+    desc: 'Шериф города. Каждую ночь проверяет одного игрока и узнаёт, состоит ли он в мафии.',
+    goal: 'Вычислить мафию и убедить город.'
+  },
+  doctor: {
+    name: 'Доктор', team: 'town', icon: '💉',
+    desc: 'Каждую ночь лечит одного игрока: если на него нападут, он выживет. Нельзя лечить одного и того же игрока две ночи подряд.',
+    goal: 'Спасать мирных от ночных убийств.'
+  },
+  maniac: {
+    name: 'Маньяк', team: 'maniac', icon: '🔪',
+    desc: 'Одиночка, играющий сам за себя. Каждую ночь убивает одного игрока. Для Комиссара выглядит не мафией.',
+    goal: 'Остаться последним в городе (или один на один).'
+  },
+  mistress: {
+    name: 'Любовница', team: 'town', icon: '💋',
+    desc: 'Ночью навещает игрока и блокирует его способность. Если это последний живой мафиози — выстрела не будет. Нельзя навещать одного игрока две ночи подряд.',
+    goal: 'Сорвать планы мафии и маньяка.'
+  },
+  bodyguard: {
+    name: 'Телохранитель', team: 'town', icon: '🛡️',
+    desc: 'Охраняет одного игрока. При нападении на подопечного принимает удар на себя и выживет, только если его вылечит Доктор.',
+    goal: 'Закрыть собой важных для города игроков.'
+  }
+};
+
+/** Дополнительные роли (включаются в настройках). Дон занимает место внутри мафии. */
+const OPTIONAL_ROLES = ['don', 'commissar', 'doctor', 'maniac', 'mistress', 'bodyguard'];
+/** Роли, которые занимают отдельные места в составе (кроме мафии) */
+const SPECIAL_ROLES = ['commissar', 'doctor', 'maniac', 'mistress', 'bodyguard'];
+
+const DIFFICULTY = {
+  easy: {
+    name: 'Новичок', icon: '🌱',
+    desc: 'Роли выбывших раскрываются. Комиссар видит точную роль. Доктор может один раз вылечить себя. Подсказки включены.',
+    revealOnDeath: true, exactCheck: true, doctorSelfHeal: true, donHidden: false
+  },
+  normal: {
+    name: 'Классика', icon: '🎲',
+    desc: 'Роли выбывших раскрываются. Комиссар узнаёт только «мафия / не мафия». Доктор может один раз вылечить себя.',
+    revealOnDeath: true, exactCheck: false, doctorSelfHeal: true, donHidden: false
+  },
+  hard: {
+    name: 'Эксперт', icon: '💀',
+    desc: 'Роли выбывших скрыты до конца игры. Доктор не может лечить себя. Для Комиссара Дон выглядит мирным.',
+    revealOnDeath: false, exactCheck: false, doctorSelfHeal: false, donHidden: true
+  }
+};
+
+/**
+ * Порядок пробуждения. Любовница ходит первой: её блокировка должна
+ * сработать раньше, чем Комиссар и Дон получат результат проверки.
+ * Затем мафия, Дон, Комиссар, Доктор, Телохранитель, Маньяк.
+ * Ночь разрешается после всех ходов: блок → защита → нападения.
+ */
+const NIGHT_ORDER = ['mistress', 'mafia', 'don', 'commissar', 'doctor', 'bodyguard', 'maniac'];
+
+const NIGHT_STEPS = {
+  mistress: { icon: '💋', title: 'Просыпается Любовница', prompt: 'Любовница выбирает, кого навестить. Способность этого игрока этой ночью не сработает.', confirm: 'Навестить', skip: 'Остаться дома' },
+  mafia: { icon: '🔫', title: 'Просыпается мафия', prompt: 'Мафия молча договаривается жестами и выбирает жертву.', confirm: 'Выстрелить', skip: 'Не стрелять' },
+  don: { icon: '🎩', title: 'Дон ищет Комиссара', prompt: 'Дон выбирает игрока и узнаёт, Комиссар ли он.', confirm: 'Проверить', skip: 'Не проверять' },
+  commissar: { icon: '⭐', title: 'Просыпается Комиссар', prompt: 'Комиссар выбирает подозреваемого для проверки.', confirm: 'Проверить', skip: 'Не проверять' },
+  doctor: { icon: '💉', title: 'Просыпается Доктор', prompt: 'Доктор выбирает, кого лечить этой ночью.', confirm: 'Вылечить', skip: 'Никого не лечить' },
+  bodyguard: { icon: '🛡️', title: 'Просыпается Телохранитель', prompt: 'Телохранитель выбирает, кого охранять. При нападении он примет удар на себя.', confirm: 'Охранять', skip: 'Никого не охранять' },
+  maniac: { icon: '🔪', title: 'Просыпается Маньяк', prompt: 'Маньяк выбирает свою жертву.', confirm: 'Убить', skip: 'Затаиться' }
+};
+
+const NIGHT_HINTS = {
+  mistress: 'Хороший ход — навестить самого подозрительного игрока: если это мафия или маньяк, его ночной ход сорвётся.',
+  mafia: 'Ведущий нажимает на игрока, которого мафия показала жестом. Своих напарников выбрать нельзя.',
+  don: 'Найденного Комиссара стоит убить следующей ночью, пока он не разоблачил клан.',
+  commissar: 'Результат проверки увидит только Комиссар. Днём им можно поделиться — но так легко раскрыть себя.',
+  doctor: 'Лечите тех, кого днём активно защищали или кто выглядит как Комиссар.',
+  bodyguard: 'Если на подопечного нападут, погибнет Телохранитель — а подопечный выживет.',
+  maniac: 'Маньяку выгодно, чтобы мафия и мирные истребляли друг друга. Не привлекайте внимания днём.'
+};
+
+const WINNERS = {
+  town: { icon: '🏛️', title: 'Победа мирных жителей', text: 'Город очищен от преступности. Справедливость восторжествовала.' },
+  mafia: { icon: '🎩', title: 'Победа мафии', text: 'Город перешёл под контроль клана. Теперь здесь правят другие законы.' },
+  maniac: { icon: '🔪', title: 'Победа маньяка', text: 'Улицы опустели. В городе остался только он.' },
+  draw: { icon: '⚖️', title: 'Ничья', text: 'Город опустел. Не уцелел никто.' }
+};
+
+
+/* ---------------------------------------------------------------------
+   2.1 ИЛЛЮСТРАЦИИ РОЛЕЙ (встроенный SVG — работает без интернета)
+   Единый стиль «нуар»: силуэт в контровом свете, у каждой роли
+   свой цвет и узнаваемые детали.
+   --------------------------------------------------------------------- */
+const ART_COLORS = {
+  civilian: '#e7b866', mafia: '#e0565f', don: '#d9ad55', commissar: '#7fb2e5',
+  doctor: '#83c3ad', maniac: '#a995da', mistress: '#e86a92', bodyguard: '#a7b4c6'
+};
+let artSeq = 0;
+
+/** Точки звезды для <polygon> */
+function starPts(cx, cy, r, r2 = r * 0.45, n = 5) {
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / n;
+    const rr = i % 2 ? r2 : r;
+    pts.push((cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1));
+  }
+  return pts.join(' ');
+}
+
+/* Общие детали костюмов */
+const ART_PARTS = {
+  /** Пиджак с лацканами, рубашка и галстук */
+  suit: (c, tie, shirt = '#d9d6cf') => `
+    <path d="M100 214 L120 256 L140 214 Z" fill="${shirt}"/>
+    <path d="M116 220 L124 220 L127 258 L120 268 L113 258 Z" fill="${tie}"/>
+    <path d="M100 214 L120 256 L112 272 L86 224 Z" fill="#1f1e24" stroke="${c}" stroke-opacity=".35"/>
+    <path d="M140 214 L120 256 L128 272 L154 224 Z" fill="#1f1e24" stroke="${c}" stroke-opacity=".35"/>`,
+  /** Фетровая шляпа с лентой и тенью на глаза */
+  fedora: (c, band) => `
+    <ellipse cx="120" cy="132" rx="34" ry="11" fill="#000" opacity=".55"/>
+    <path d="M82 114 C81 84 94 70 120 70 C146 70 159 84 158 114 Z" fill="#17161b" stroke="${c}" stroke-opacity=".55" stroke-width="1.5"/>
+    <path d="M102 77 C112 87 128 87 138 77" fill="none" stroke="#08080a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M82.5 102 L157.5 102 L158 112 L82 112 Z" fill="${band}"/>
+    <ellipse cx="120" cy="115" rx="72" ry="11" fill="#1c1b21" stroke="${c}" stroke-opacity=".55" stroke-width="1.5"/>`,
+  /** Косые струи дождя */
+  rain: (op = 0.12) => {
+    let s = '';
+    const xs = [14, 40, 62, 92, 170, 196, 222, 30, 210, 150];
+    xs.forEach((x, i) => {
+      const y = (i * 37) % 160;
+      s += `<path d="M${x} ${y} l-10 34" stroke="#ffffff" stroke-opacity="${op}" stroke-width="1" stroke-linecap="round"/>`;
+    });
+    return s;
+  }
+};
+
+/** Детали каждой роли: back — за фигурой, front — поверх */
+const ART = {
+  civilian: {
+    back: (c) => {
+      const wins = [[6, 246], [28, 222], [28, 236], [50, 260], [66, 236], [66, 252], [170, 232], [190, 212], [190, 228], [210, 246], [228, 230], [228, 262]];
+      return `<path d="M0 300 V236 H22 V214 H44 V250 H60 V226 H80 V300 Z M160 300 V222 H184 V204 H204 V238 H222 V220 H240 V300 Z" fill="#17151b"/>
+        ${wins.map(([x, y]) => `<rect x="${x}" y="${y}" width="6" height="8" fill="${c}" opacity=".75"/>`).join('')}`;
+    },
+    front: (c) => `
+      <ellipse cx="120" cy="134" rx="32" ry="8" fill="#000" opacity=".4"/>
+      <path d="M84 124 C80 98 98 88 122 89 C148 90 162 102 158 122 C140 116 100 116 84 124 Z" fill="#2b251d" stroke="${c}" stroke-opacity=".5"/>
+      <path d="M118 120 C138 117 158 118 164 126 C152 130 132 128 114 125 Z" fill="#1e1a14" stroke="${c}" stroke-opacity=".35"/>
+      <path d="M96 204 C110 214 130 214 144 204 L150 220 C130 232 110 232 90 220 Z" fill="${c}"/>
+      <path d="M128 224 L140 226 L146 268 L132 264 Z" fill="${c}" opacity=".85"/>
+      <path d="M100 212 L96 222 M112 216 L109 228 M124 216 L124 228 M136 213 L139 225" stroke="#0d0d10" stroke-opacity=".35" stroke-width="2"/>`
+  },
+  mafia: {
+    back: () => ART_PARTS.rain(0.14),
+    front: (c) => `${ART_PARTS.suit(c, c)}${ART_PARTS.fedora(c, c)}
+      <path d="M150 238 L160 236 L161 244 L151 246 Z" fill="#e9e5dc" opacity=".8"/>`
+  },
+  don: {
+    back: (c) => [[30, 60], [52, 110], [200, 74], [214, 130], [186, 40], [40, 170], [206, 180]]
+      .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * 0.6}" fill="${c}" opacity=".55"/>`).join(''),
+    front: (c) => `${ART_PARTS.suit(c, '#141317', '#2a2830')}
+      <circle cx="120" cy="236" r="2.5" fill="${c}"/>
+      <path d="M86 236 C82 246 86 254 94 256" fill="none" stroke="#2f6b45" stroke-width="2"/>
+      <circle cx="90" cy="238" r="8" fill="#b3202f"/>
+      <path d="M86 236 C88 232 94 233 93 238 C92 242 87 241 88 238" fill="none" stroke="#6e0f1b" stroke-width="1.4"/>
+      ${ART_PARTS.fedora(c, c)}
+      <g transform="rotate(-12 134 170)">
+        <rect x="132" y="167" width="30" height="6" rx="2.5" fill="#7a5034"/>
+        <rect x="132" y="167" width="6" height="6" fill="${c}" opacity=".8"/>
+      </g>
+      <circle cx="163" cy="163" r="3" fill="#ffb35c"/>
+      <path class="ra-smoke" d="M165 158 C174 146 158 138 167 126 C176 114 162 104 171 92 C178 82 170 74 176 64" fill="none" stroke="#d8d2c6" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>`
+  },
+  commissar: {
+    back: (c) => `<path d="M120 -10 L40 300 L90 300 Z" fill="${c}" opacity=".07"/><path d="M120 -10 L200 300 L150 300 Z" fill="${c}" opacity=".07"/>`,
+    front: (c) => `${ART_PARTS.suit(c, '#1b2740', '#c9d6e6')}
+      <ellipse cx="120" cy="134" rx="33" ry="10" fill="#000" opacity=".5"/>
+      <path d="M76 104 C82 80 158 80 164 104 L157 118 L83 118 Z" fill="#1a2332" stroke="${c}" stroke-opacity=".6" stroke-width="1.5"/>
+      <rect x="84" y="107" width="72" height="11" fill="#0c111a"/>
+      <path d="M83 118 C100 132 140 132 157 118 Z" fill="#07090c" stroke="${c}" stroke-opacity=".4"/>
+      <polygon points="${starPts(120, 95, 8)}" fill="#e8c35a"/>
+      <polygon points="${starPts(94, 248, 11)}" fill="#e8c35a" stroke="#8a6a26" stroke-width="1"/>
+      <circle cx="94" cy="248" r="3" fill="#8a6a26"/>`
+  },
+  doctor: {
+    back: (c) => `<path d="M104 30 H136 V70 H176 V102 H136 V142 H104 V102 H64 V70 H104 Z" fill="${c}" opacity=".08" stroke="${c}" stroke-opacity=".2"/>`,
+    front: (c) => `
+      <path d="M100 214 L120 250 L140 214 Z" fill="#2f5f55"/>
+      <path d="M100 214 L120 250 L108 300 L36 300 C42 262 62 236 92 220 Z" fill="#d7dbd8" stroke="${c}" stroke-opacity=".5"/>
+      <path d="M140 214 L120 250 L132 300 L204 300 C198 262 178 236 148 220 Z" fill="#c6cbc8" stroke="${c}" stroke-opacity=".5"/>
+      <path d="M104 214 C98 236 104 256 120 258 C136 256 142 236 136 214" fill="none" stroke="#3b3f44" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="120" cy="266" r="6" fill="#c8ced3" stroke="#3b3f44" stroke-width="2"/>
+      <path d="M160 246 H166 V252 H172 V258 H166 V264 H160 V258 H154 V252 H160 Z" fill="${c}"/>
+      <path d="M86 134 C84 108 100 100 120 100 C142 100 156 110 154 134 C146 118 96 118 86 134 Z" fill="#0d0d10"/>
+      <path d="M86 124 C100 113 140 113 154 124" fill="none" stroke="#2a2d2c" stroke-width="4"/>
+      <circle cx="120" cy="115" r="11" fill="#cfd8d6" stroke="${c}" stroke-width="2"/>
+      <circle cx="120" cy="115" r="3" fill="#0d0d10"/>
+      <path d="M113 110 A8 8 0 0 1 120 107" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/>`
+  },
+  maniac: {
+    back: (c) => `<path d="M24 70 L80 20 M18 104 L96 34 M30 128 L84 80" stroke="${c}" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"/>`,
+    front: (c, id) => `
+      <path d="M64 230 C58 160 76 92 120 88 C164 92 182 160 176 230 C156 212 84 212 64 230 Z" fill="#151218" stroke="${c}" stroke-opacity=".6" stroke-width="1.5"/>
+      <path d="M154 104 C168 124 174 160 170 200" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+      <path d="M92 152 C92 120 104 108 120 108 C136 108 148 120 148 152 C148 180 136 196 120 196 C104 196 92 180 92 152 Z" fill="#040405"/>
+      <g class="ra-eyes">
+        <g filter="url(#${id}-blur)"><ellipse cx="108" cy="148" rx="7" ry="3" fill="${c}"/><ellipse cx="132" cy="148" rx="7" ry="3" fill="${c}"/></g>
+        <ellipse cx="108" cy="148" rx="4" ry="1.5" fill="#f3eaff"/><ellipse cx="132" cy="148" rx="4" ry="1.5" fill="#f3eaff"/>
+      </g>
+      <path d="M182 300 L186 222 C187 212 194 208 197 216 L192 300 Z" fill="#cfd3da"/>
+      <path d="M193 222 L190 290" stroke="#ffffff" stroke-opacity=".75" stroke-width="1"/>
+      <rect x="176" y="282" width="26" height="5" rx="2" fill="#3a2f38"/>
+      <rect x="181" y="287" width="16" height="13" fill="#241c22"/>`
+  },
+  mistress: {
+    back: (c) => `
+      ${[[40, 60, 5], [196, 92, 4], [58, 150, 3], [206, 40, 3]].map(([x, y, r]) => `<path d="M${x} ${y - r * 2} L${x + r * 0.5} ${y - r * 0.5} L${x + r * 2} ${y} L${x + r * 0.5} ${y + r * 0.5} L${x} ${y + r * 2} L${x - r * 0.5} ${y + r * 0.5} L${x - r * 2} ${y} L${x - r * 0.5} ${y - r * 0.5} Z" fill="${c}" opacity=".6"/>`).join('')}
+      <path d="M80 150 C76 110 96 92 120 92 C146 92 166 112 162 160 C166 200 174 230 160 244 C150 214 150 194 148 182 L92 182 C90 202 88 224 76 242 C66 228 76 192 80 150 Z" fill="#2a1219" stroke="${c}" stroke-opacity=".35"/>`,
+    front: (c) => `
+      <path d="M92 220 C104 232 136 232 148 220" fill="none" stroke="#efe9df" stroke-width="3" stroke-dasharray="0.1 6" stroke-linecap="round"/>
+      <ellipse cx="118" cy="134" rx="34" ry="10" fill="#000" opacity=".45"/>
+      <path d="M110 172 C114 168 118 170 120 171 C122 170 126 168 130 172 C126 179 114 179 110 172 Z" fill="${c}"/>
+      <path d="M113 172 C117 173 123 173 127 172" stroke="#5a1024" stroke-width="1"/>
+      <circle cx="86" cy="168" r="3.5" fill="#f2efe8"/>
+      <g transform="rotate(-10 120 112)">
+        <path d="M88 114 C88 88 100 80 120 80 C140 80 152 88 152 114 Z" fill="#21161b" stroke="${c}" stroke-opacity=".5"/>
+        <rect x="88" y="103" width="64" height="8" fill="${c}"/>
+        <ellipse cx="120" cy="115" rx="84" ry="13" fill="#1d1418" stroke="${c}" stroke-opacity=".6" stroke-width="1.5"/>
+        <path d="M150 106 C168 94 180 100 174 112" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>
+      </g>`
+  },
+  bodyguard: {
+    back: (c) => `<path d="M120 34 L192 60 L186 146 C180 196 142 222 120 232 C98 222 60 196 54 146 L48 60 Z" fill="${c}" opacity=".07" stroke="${c}" stroke-opacity=".3" stroke-width="1.5"/>`,
+    front: (c) => `${ART_PARTS.suit(c, '#0b0b0e')}
+      <path d="M84 134 C84 104 100 98 120 98 C140 98 156 104 156 134 C150 118 90 118 84 134 Z" fill="#0d0d10"/>
+      <path d="M88 140 L116 140 L114 152 C112 160 94 160 91 152 Z" fill="#050506" stroke="${c}" stroke-opacity=".7"/>
+      <path d="M124 140 L152 140 L149 152 C146 160 128 160 126 152 Z" fill="#050506" stroke="${c}" stroke-opacity=".7"/>
+      <path d="M116 142 H124" stroke="#050506" stroke-width="3"/>
+      <path d="M94 145 L104 145 M130 145 L140 145" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M85 152 C79 164 87 174 82 186 C77 200 90 206 94 218" fill="none" stroke="#cfd3d8" stroke-opacity=".7" stroke-width="1.5"/>
+      <circle cx="85" cy="151" r="3" fill="#2b2f35" stroke="#cfd3d8" stroke-opacity=".7"/>`
+  }
+};
+
+/**
+ * Портрет роли.
+ * mini = true — кадрирование по голове (для круглых аватаров и миниатюр).
+ */
+function roleArt(role, mini = false) {
+  const c = ART_COLORS[role] || '#ecebe7';
+  const id = 'ra' + (++artSeq);
+  const a = ART[role] || ART.civilian;
+  return `<svg class="role-art${mini ? ' mini' : ''}" viewBox="${mini ? '45 62 150 150' : '0 0 240 300'}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${ROLES[role] ? ROLES[role].name : ''}">
+    <defs>
+      <radialGradient id="${id}-glow" cx="50%" cy="46%" r="55%">
+        <stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset=".55" stop-color="${c}" stop-opacity=".08"/><stop offset="1" stop-color="${c}" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${id}-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28262d"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+      <linearGradient id="${id}-skin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#121114"/><stop offset=".75" stop-color="#1f1d22"/><stop offset="1" stop-color="#2c2930"/></linearGradient>
+      <linearGradient id="${id}-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0d10" stop-opacity="0"/><stop offset="1" stop-color="#0d0d10" stop-opacity=".95"/></linearGradient>
+      <filter id="${id}-blur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+    </defs>
+    <rect x="0" y="0" width="240" height="300" fill="#0d0d10"/>
+    <circle class="ra-glow" cx="120" cy="140" r="150" fill="url(#${id}-glow)"/>
+    <circle cx="120" cy="138" r="96" fill="none" stroke="${c}" stroke-opacity=".3"/>
+    <circle cx="120" cy="138" r="107" fill="none" stroke="${c}" stroke-opacity=".16" stroke-dasharray="1 7"/>
+    ${a.back(c, id)}
+    <ellipse cx="120" cy="300" rx="112" ry="18" fill="#000" opacity=".6"/>
+    <path d="M26 300 C32 240 72 216 120 214 C168 216 208 240 214 300 Z" fill="url(#${id}-body)" stroke="${c}" stroke-opacity=".5" stroke-width="1.5"/>
+    <path d="M106 180 L106 218 L134 218 L134 180 Z" fill="#121115"/>
+    <ellipse cx="120" cy="148" rx="35" ry="43" fill="url(#${id}-skin)"/>
+    <path d="M147 122 C158 138 158 166 145 184" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
+    <path d="M206 262 C200 244 188 232 170 224" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+    ${a.front(c, id)}
+    <rect x="0" y="236" width="240" height="64" fill="url(#${id}-fade)"/>
+  </svg>`;
+}
+
+/** Рубашка карты — показывается до того, как игрок откроет роль */
+function cardBackArt() {
+  const id = 'cb' + (++artSeq);
+  return `<svg class="role-art" viewBox="0 0 240 300" role="img" aria-label="Закрытая карта">
+    <defs>
+      <pattern id="${id}-p" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0 H20 M0 0 V20" stroke="#d23a44" stroke-opacity=".22" stroke-width="1"/>
+      </pattern>
+      <radialGradient id="${id}-g" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#d23a44" stop-opacity=".25"/><stop offset="1" stop-color="#d23a44" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="240" height="300" fill="#111014"/>
+    <rect width="240" height="300" fill="url(#${id}-p)"/>
+    <rect width="240" height="300" fill="url(#${id}-g)"/>
+    <rect x="12" y="12" width="216" height="276" rx="10" fill="none" stroke="#ecebe7" stroke-opacity=".25"/>
+    <rect x="18" y="18" width="204" height="264" rx="7" fill="none" stroke="#ecebe7" stroke-opacity=".1"/>
+    <circle cx="120" cy="150" r="52" fill="#0d0d10" stroke="#d23a44" stroke-width="1.5"/>
+    <circle cx="120" cy="150" r="60" fill="none" stroke="#d23a44" stroke-opacity=".35" stroke-dasharray="2 5"/>
+    <text x="120" y="167" text-anchor="middle" font-family="Unbounded, Arial Black, sans-serif" font-weight="800" font-size="46" fill="#ecebe7">M</text>
+    <polygon points="${starPts(120, 40, 6)}" fill="#d23a44"/>
+    <polygon points="${starPts(120, 260, 6)}" fill="#d23a44"/>
+  </svg>`;
+}
+
+/* ---------------------------------------------------------------------
+   3. СОСТОЯНИЕ И СОХРАНЕНИЕ
+   --------------------------------------------------------------------- */
+const KEY = { settings: 'mafia.settings.v1', setup: 'mafia.setup.v1', stats: 'mafia.stats.v1' };
+
+const DEFAULT_SETTINGS = { discussionTime: 120, voteTime: 20, sound: true, hints: true, voteMode: 'sequential' };
+const DEFAULT_SETUP = {
+  count: 8, names: [], mafia: 2, difficulty: 'normal',
+  roles: { don: true, commissar: true, doctor: true, maniac: false, mistress: false, bodyguard: false }
+};
+const DEFAULT_STATS = { games: 0, town: 0, mafia: 0, maniac: 0, draw: 0, history: [] };
+
+const asObj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+let settings = Object.assign({}, DEFAULT_SETTINGS, asObj(Store.get(KEY.settings, {})));
+
+const savedSetup = asObj(Store.get(KEY.setup, {}));
+let setup = Object.assign({}, DEFAULT_SETUP, savedSetup, {
+  roles: Object.assign({}, DEFAULT_SETUP.roles, asObj(savedSetup.roles))
+});
+setup.count = Math.min(20, Math.max(5, parseInt(setup.count, 10) || 8));
+if (!Array.isArray(setup.names)) setup.names = [];
+setup.names = setup.names.map((n) => String(n || '').slice(0, 16));
+if (!DIFFICULTY[setup.difficulty]) setup.difficulty = 'normal';
+setup.mafia = Math.min(maxMafia(setup.count), Math.max(1, parseInt(setup.mafia, 10) || 1));
+
+let stats = Object.assign({}, DEFAULT_STATS, asObj(Store.get(KEY.stats, {})));
+if (!Array.isArray(stats.history)) stats.history = [];
+
+/** Текущая партия (null, если партия не идёт) */
+let game = null;
+
+const saveSettings = () => Store.set(KEY.settings, settings);
+const saveSetup = () => Store.set(KEY.setup, setup);
+const saveStats = () => Store.set(KEY.stats, stats);
+
+/** Максимум мафии: не больше трети игроков (5 → 1, 6 → 2, 9 → 3, 20 → 6) */
+function maxMafia(n) { return Math.max(1, Math.floor(n / 3)); }
+
+/* ---------------------------------------------------------------------
+   4. ЗВУК (синтез через Web Audio, без внешних файлов):
+   мягкие звуки интерфейса, ночью — ветер, волки и сверчки,
+   утром — пение птиц
+   --------------------------------------------------------------------- */
+const Sound = {
+  ctx: null,
+  master: null,
+  reverb: null,
+  noise: null,
+
+  /** Аудиоконтекст создаётся при первом звуке (браузеры требуют действия пользователя) */
+  get() {
+    if (!settings.sound) return null;
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+        this.build();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  /** Общая цепочка: мастер-громкость → мягкий компрессор, плюс зал (реверберация) */
+  build() {
+    const c = this.ctx;
+    this.master = c.createGain();
+    this.master.gain.value = 0.9;
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 20; comp.ratio.value = 3;
+    comp.attack.value = 0.01; comp.release.value = 0.3;
+    this.master.connect(comp);
+    comp.connect(c.destination);
+    this.reverb = c.createConvolver();
+    this.reverb.buffer = this.impulse(3.2, 2.6);
+    this.reverb.connect(this.master);
+    const len = c.sampleRate * 2;
+    this.noise = c.createBuffer(1, len, c.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  },
+
+  /** Импульс реверберации: затухающий шум */
+  impulse(dur, decay) {
+    const c = this.ctx;
+    const len = Math.floor(c.sampleRate * dur);
+    const b = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return b;
+  },
+
+  /** Включение / выключение звука на лету (мягкое затухание) */
+  setEnabled(on) {
+    if (on) { this.get(); }
+    if (!this.ctx || !this.master) return;
+    try { this.master.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.08); } catch (e) { /* ignore */ }
+  },
+
+  /** Подключение источника к выходу, wet — доля «зала» */
+  route(node, wet = 0.25) {
+    node.connect(this.master);
+    if (wet > 0) {
+      const g = this.ctx.createGain();
+      g.gain.value = wet;
+      node.connect(g);
+      g.connect(this.reverb);
+    }
+  },
+
+  noiseSrc(t, dur) {
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noise;
+    s.loop = true;
+    s.start(t);
+    s.stop(t + dur + 0.1);
+    return s;
+  },
+
+  /** Мягкий тон с плавной атакой и затуханием */
+  tone(freq, dur, o = {}) {
+    const c = this.get();
+    if (!c) return;
+    try {
+      const { type = 'sine', vol = 0.08, delay = 0, to = null, attack = 0.01, wet = 0.2, cutoff = 0 } = o;
+      const t = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      let node = osc;
+      if (cutoff) {
+        const f = c.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = cutoff;
+        osc.connect(f);
+        node = f;
+      }
+      node.connect(g);
+      this.route(g, wet);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    } catch (e) { /* звук не критичен */ }
+  },
+
+  /** Колокольчик: основной тон и тихие обертоны */
+  bell(freq, o = {}) {
+    const { vol = 0.06, delay = 0, dur = 1.8, wet = 0.35 } = o;
+    [[1, 1], [2.01, 0.32], [3.0, 0.12], [4.2, 0.05]].forEach(([m, v]) => {
+      this.tone(freq * m, dur / (m * 0.6 + 0.4), { vol: vol * v, delay, attack: 0.004, wet });
+    });
+  },
+
+  /* ---------- короткие звуки интерфейса ---------- */
+  click() { this.tone(1180, 0.08, { vol: 0.022, attack: 0.003, wet: 0.05, to: 900 }); },
+  tick() { this.tone(720, 0.07, { type: 'triangle', vol: 0.03, attack: 0.002, wet: 0.05, cutoff: 1800 }); },
+  alarm() { this.bell(784, { vol: 0.07 }); this.bell(1047, { vol: 0.06, delay: 0.22 }); },
+
+  /** Шорох переворачиваемой карты и тихий звон */
+  flip() {
+    const c = this.get();
+    if (!c) return;
+    try {
+      const t = c.currentTime;
+      const n = this.noiseSrc(t, 0.35);
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass'; bp.Q.value = 1.2;
+      bp.frequency.setValueAtTime(700, t);
+      bp.frequency.exponentialRampToValueAtTime(3200, t + 0.28);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.05, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      n.connect(bp); bp.connect(g); this.route(g, 0.15);
+      this.bell(1318.5, { vol: 0.025, delay: 0.18, dur: 1.4 });
+    } catch (e) { /* ignore */ }
+  },
+
+  /** Выбывание игрока: тихий низкий гонг */
+  death() {
+    this.tone(98, 3, { vol: 0.11, attack: 0.02, wet: 0.5, to: 92 });
+    this.tone(147, 2.2, { vol: 0.045, attack: 0.02, wet: 0.5 });
+    this.tone(196.5, 1.6, { vol: 0.025, attack: 0.02, wet: 0.5 });
+  },
+
+  /** Победа: колокольчики по мажорному аккорду и тёплая подложка */
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.bell(f, { vol: 0.055, delay: i * 0.14, dur: 2.2 }));
+    [261.63, 329.63, 392].forEach((f) => this.tone(f, 3.2, { vol: 0.028, attack: 0.6, delay: 0.5, wet: 0.5, type: 'triangle', cutoff: 1200 }));
+  },
+
+  /* ---------- НОЧЬ: ветер, вой волков, сверчки ---------- */
+  night() {
+    const c = this.get();
+    if (!c) return;
+    try {
+      const t = c.currentTime;
+      // Ветер
+      const n = this.noiseSrc(t, 5.5);
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(280, t);
+      lp.frequency.linearRampToValueAtTime(650, t + 2.5);
+      lp.frequency.linearRampToValueAtTime(240, t + 5.5);
+      const wg = c.createGain();
+      wg.gain.setValueAtTime(0.0001, t);
+      wg.gain.exponentialRampToValueAtTime(0.05, t + 1.6);
+      wg.gain.exponentialRampToValueAtTime(0.0001, t + 5.5);
+      n.connect(lp); lp.connect(wg); this.route(wg, 0.2);
+      // Низкий тёмный фон
+      this.tone(110, 5, { vol: 0.03, attack: 1.2, wet: 0.4, type: 'triangle', cutoff: 500 });
+      this.tone(164.8, 5, { vol: 0.018, attack: 1.5, wet: 0.4, cutoff: 500 });
+      // Два волка: ближний и дальний
+      this.howl(t + 0.4, 1, 0.085);
+      this.howl(t + 2.2, 1.2, 0.04);
+      // Сверчки
+      this.crickets(t + 1, 4.2, 4400, 0.011);
+      this.crickets(t + 1.5, 3.8, 5100, 0.007);
+    } catch (e) { /* ignore */ }
+  },
+
+  /** Вой: плавный подъём тона, вибрато, спад; много «зала» — звучит издалека */
+  howl(t, k = 1, vol = 0.08) {
+    const c = this.ctx;
+    const dur = 2.9;
+    const o1 = c.createOscillator();
+    const o2 = c.createOscillator();
+    o1.type = 'triangle';
+    o2.type = 'sawtooth';
+    o2.detune.value = 7;
+    [o1, o2].forEach((o) => {
+      o.frequency.setValueAtTime(250 * k, t);
+      o.frequency.exponentialRampToValueAtTime(540 * k, t + 0.75);
+      o.frequency.setValueAtTime(540 * k, t + 1.8);
+      o.frequency.exponentialRampToValueAtTime(390 * k, t + dur);
+    });
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 5.2;
+    const lfoGain = c.createGain();
+    lfoGain.gain.value = 7 * k;
+    lfo.connect(lfoGain);
+    lfoGain.connect(o1.frequency);
+    lfoGain.connect(o2.frequency);
+    const mix2 = c.createGain();
+    mix2.gain.value = 0.16;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1300;
+    lp.Q.value = 2;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.55);
+    g.gain.setValueAtTime(vol, t + 1.9);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.connect(lp);
+    o2.connect(mix2);
+    mix2.connect(lp);
+    lp.connect(g);
+    this.route(g, 0.75);
+    [o1, o2, lfo].forEach((o) => { o.start(t); o.stop(t + dur + 0.1); });
+  },
+
+  /** Стрекот сверчка: короткие серии импульсов высокого тона */
+  crickets(t, dur, freq, vol) {
+    const c = this.ctx;
+    const o = c.createOscillator();
+    o.frequency.value = freq;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    let x = t;
+    while (x < t + dur) {
+      const v = vol * Math.min(1, (t + dur - x) / 1.2);
+      for (let p = 0; p < 3; p++) {
+        const s = x + p * 0.045;
+        g.gain.setValueAtTime(0, s);
+        g.gain.linearRampToValueAtTime(v, s + 0.008);
+        g.gain.linearRampToValueAtTime(0, s + 0.03);
+      }
+      x += 0.42 + Math.random() * 0.25;
+    }
+    o.connect(g);
+    this.route(g, 0.3);
+    o.start(t);
+    o.stop(t + dur + 0.5);
+  },
+
+  /* ---------- ДЕНЬ: утренний аккорд, пение птиц, листва ---------- */
+  day() {
+    const c = this.get();
+    if (!c) return;
+    try {
+      const t = c.currentTime;
+      [261.63, 329.63, 392, 523.25].forEach((f, i) => this.tone(f, 4, { vol: 0.02, attack: 1, delay: i * 0.08, wet: 0.5, type: 'triangle', cutoff: 1400 }));
+      this.birdSong(t + 0.3, 2600, 0.05);
+      this.birdSong(t + 1.1, 3400, 0.036);
+      this.birdSong(t + 2.0, 2900, 0.045);
+      const n = this.noiseSrc(t, 4.2);
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 2500; bp.Q.value = 0.6;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.01, t + 1.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
+      n.connect(bp); bp.connect(g); this.route(g, 0.1);
+    } catch (e) { /* ignore */ }
+  },
+
+  /** Один «щебет» — быстрый скользящий свист */
+  chirp(t, f0, f1, dur, vol) {
+    const c = this.ctx;
+    const o = c.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    this.route(g, 0.25);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  },
+
+  /** Песня птицы: свисты, трели или «чи-вить» — каждый раз немного по-разному */
+  birdSong(t, base, vol) {
+    const r = Math.random;
+    const kind = Math.floor(r() * 3);
+    const n = 3 + Math.floor(r() * 3);
+    let x = t;
+    for (let i = 0; i < n; i++) {
+      if (kind === 0) {
+        this.chirp(x, base * (0.9 + r() * 0.2), base * 1.6, 0.09, vol);
+        x += 0.13 + r() * 0.05;
+      } else if (kind === 1) {
+        for (let j = 0; j < 5; j++) { this.chirp(x, base * 1.3, base * 0.95, 0.035, vol * 0.8); x += 0.045; }
+        x += 0.18;
+      } else {
+        this.chirp(x, base * 1.5, base, 0.07, vol);
+        this.chirp(x + 0.09, base, base * 1.7, 0.1, vol * 0.9);
+        x += 0.32 + r() * 0.1;
+      }
+    }
+  }
+};
+
+/* ---------------------------------------------------------------------
+   5. ТАЙМЕР (один активный на экран)
+   --------------------------------------------------------------------- */
+let tickHandle = null;
+
+function stopTick() {
+  if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+}
+
+/**
+ * Запускает обратный отсчёт по объекту state {remaining, running}.
+ * onUpdate вызывается при каждом тике, onEnd — когда время вышло.
+ */
+function runTick(state, onUpdate, onEnd) {
+  stopTick();
+  let last = performance.now();
+  let lastWhole = Math.ceil(state.remaining);
+  tickHandle = setInterval(() => {
+    const now = performance.now();
+    const dt = (now - last) / 1000;
+    last = now;
+    if (!state.running) return;
+    state.remaining -= dt;
+    const whole = Math.ceil(state.remaining);
+    if (whole !== lastWhole) {
+      lastWhole = whole;
+      if (whole <= 5 && whole > 0) Sound.tick();
+    }
+    if (state.remaining <= 0) {
+      state.remaining = 0;
+      state.running = false;
+      stopTick();
+      onUpdate();
+      onEnd();
+      return;
+    }
+    onUpdate();
+  }, 200);
+  onUpdate();
+}
+
+/* ---------------------------------------------------------------------
+   6. ОБЩИЕ UI-ПОМОЩНИКИ
+   --------------------------------------------------------------------- */
+const app = $('#app');
+
+function mount(html) {
+  stopTick();
+  app.innerHTML = html;
+  window.scrollTo(0, 0);
+  TG.sync(!!app.querySelector('.menu'));
+}
+
+/** Режим фона: ночь или день */
+function setMode(mode) {
+  document.body.classList.toggle('is-night', mode === 'night');
+  document.body.classList.toggle('is-day', mode === 'day');
+  TG.colors();
+}
+
+function hint(text) {
+  return settings.hints ? `<div class="hint">${text}</div>` : '';
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/** Модальное окно подтверждения */
+function confirmDialog({ title, text, ok = 'Подтвердить', danger = true, onOk }) {
+  const m = $('#modal');
+  m.innerHTML = `
+    <div class="modal-card glass">
+      <h3>${title}</h3>
+      <p>${text}</p>
+      <div class="modal-actions">
+        <button class="btn btn-glass" data-modal="cancel">Отмена</button>
+        <button class="btn ${danger ? 'btn-wine' : 'btn-gold'}" data-modal="ok">${ok}</button>
+      </div>
+    </div>`;
+  m.classList.add('show');
+  const close = () => { m.classList.remove('show'); m.innerHTML = ''; m.onclick = null; };
+  m.onclick = (e) => {
+    const b = e.target.closest('[data-modal]');
+    if (e.target === m || (b && b.dataset.modal === 'cancel')) { close(); return; }
+    if (b && b.dataset.modal === 'ok') { close(); Sound.click(); onOk(); }
+  };
+  const okBtn = m.querySelector('[data-modal="ok"]');
+  if (okBtn) okBtn.focus();
+}
+
+/**
+ * Полноэкранная анимация смены фазы («ГОРОД ЗАСЫПАЕТ» / «ГОРОД ПРОСЫПАЕТСЯ»).
+ * По клику можно пропустить.
+ */
+function phaseOverlay(kind, title, sub, cb) {
+  const ov = $('#phase-overlay');
+  ov.className = 'phase-overlay show ' + kind;
+  ov.innerHTML = `
+    <div>
+      <div class="po-title">${title}</div>
+      <div class="po-sub">${sub}</div>
+      <div class="po-skip">Нажмите, чтобы продолжить</div>
+    </div>`;
+  setMode(kind);
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    ov.onclick = null;
+    cb();
+    ov.classList.add('hide');
+    setTimeout(() => { ov.className = 'phase-overlay'; ov.innerHTML = ''; }, 700);
+  };
+  const timer = setTimeout(finish, 2900);
+  ov.onclick = finish;
+}
+
+function screenHead(title) {
+  return `<div class="screen-head">
+    <button class="btn btn-ghost" data-action="go-menu">← Меню</button>
+    <h2>${title}</h2>
+    <span class="sh-spacer"></span>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------------
+   7. ДОСТУП К ИГРОКАМ
+   --------------------------------------------------------------------- */
+const byId = (id) => game.players.find((p) => p.id === id);
+const alivePlayers = () => game.players.filter((p) => p.alive);
+const aliveByRole = (role) => game.players.find((p) => p.alive && p.role === role) || null;
+const isMafiaTeam = (p) => ROLES[p.role].team === 'mafia';
+const mafiaAlive = () => game.players.filter((p) => p.alive && isMafiaTeam(p));
+const roleExists = (role) => role === 'mafia' || game.players.some((p) => p.role === role);
+const pname = (id) => { const p = byId(id); return p ? `${p.name} (№${p.num})` : '—'; };
+const roleVisible = (p) => game.phase === 'over' || (!p.alive && game.diff.revealOnDeath);
+
+/** Журнал: публичные события видны всем, секретные — только после игры */
+function logEvent(text, kind = 'info', secret = false) {
+  game.log.push({ seq: ++game.seq, round: game.round, text, kind, secret });
+}
+
+/** Карточка игрока */
+function playerCard(p, o = {}) {
+  const cls = ['pcard'];
+  if (!p.alive) cls.push('dead');
+  if (o.selected) cls.push('selected');
+  if (o.reason) cls.push('disabled');
+  if (o.mafiaTarget) cls.push('target-mafia');
+  const showRole = !o.hideRole && roleVisible(p);
+  const r = ROLES[p.role];
+  let status;
+  if (o.reason) status = esc(o.reason);
+  else if (p.alive) status = '<span class="dot ok"></span>в игре';
+  else status = `<span class="dot off"></span>${p.cause === 'vote' ? 'изгнан' : 'убит'}${p.diedRound ? ', день ' + p.diedRound : ''}`;
+  const inner = `
+    <span class="pc-num">№${p.num}</span>
+    ${showRole ? `<span class="pc-avatar has-art" style="--art:${ART_COLORS[p.role]}">${roleArt(p.role, true)}</span>` : `<span class="pc-avatar">${esc(initials(p.name))}</span>`}
+    <span class="pc-name">${esc(p.name)}</span>
+    <span class="pc-status">${status}</span>
+    ${showRole ? `<span class="pc-role team-${r.team}">${r.name}</span>` : ''}
+    ${o.extra || ''}`;
+  if (o.action) {
+    return `<button type="button" class="${cls.join(' ')}" data-action="${o.action}" data-id="${p.id}" ${o.reason ? 'disabled' : ''} aria-pressed="${o.selected ? 'true' : 'false'}">${inner}</button>`;
+  }
+  return `<div class="${cls.join(' ')}">${inner}</div>`;
+}
+
+/* ---------------------------------------------------------------------
+   8. ГЛАВНОЕ МЕНЮ
+   --------------------------------------------------------------------- */
+function renderMenu() {
+  setMode('night');
+  const inGame = game && game.phase !== 'over';
+  mount(`
+  <section class="screen menu">
+    <div class="logo">
+      <h1 class="logo-title">MAFIA</h1>
+      <div class="logo-sub">The City Never Sleeps</div>
+    </div>
+    <nav class="menu-buttons glass" aria-label="Главное меню">
+      ${inGame ? `<button class="btn btn-gold btn-lg" data-action="resume">Продолжить партию</button>` : ''}
+      <button class="btn ${inGame ? 'btn-wine' : 'btn-gold'} btn-lg" data-action="go-setup">Новая игра</button>
+      <button class="btn btn-glass" data-action="go-rules">Правила игры</button>
+      <button class="btn btn-glass" data-action="go-settings">Настройки</button>
+      <button class="btn btn-glass" data-action="go-stats">Статистика</button>
+    </nav>
+    <div class="menu-score">
+      <span>Сыграно партий: <b>${stats.games}</b></span>
+      <span>Мирные: <b>${stats.town}</b></span>
+      <span>Мафия: <b>${stats.mafia}</b></span>
+    </div>
+    <p class="menu-foot">Для компании от 5 до 20 человек на одном устройстве</p>
+  </section>`);
+}
+
+/* ---------------------------------------------------------------------
+   9. ПРАВИЛА
+   --------------------------------------------------------------------- */
+function renderRules() {
+  setMode('night');
+  const roleCards = Object.entries(ROLES).map(([key, r]) => `
+    <article class="rule-role">
+      <div class="rr-art" style="--art:${ART_COLORS[key]}">${roleArt(key)}</div>
+      <div>
+        <h4>${r.name}<small class="team-${r.team}">${TEAMS[r.team].name}</small></h4>
+        <p>${r.desc}</p>
+        <p><b>Цель:</b> ${r.goal}</p>
+      </div>
+    </article>`).join('');
+  const order = NIGHT_ORDER.map((r, i) => `<span class="chip">${i + 1}. ${NIGHT_STEPS[r].icon} ${ROLES[r].name}</span>`).join('');
+  const diffs = Object.values(DIFFICULTY).map((d) => `<li><b>${d.icon} ${d.name}.</b> ${d.desc}</li>`).join('');
+
+  mount(`
+  <section class="screen rules">
+    ${screenHead('Правила игры')}
+    <div class="glass panel">
+      <h3>Суть игры</h3>
+      <p>В городе орудует мафия. Мирные жители не знают, кто из соседей преступник, а мафия знает своих. Днём город обсуждает и голосует, кого изгнать. Ночью мафия и другие роли тайно действуют. Побеждает команда, которая первой выполнит свою цель.</p>
+      <p>Игра рассчитана на одно устройство: его передают из рук в руки при раздаче ролей, а ночью им управляет ведущий.</p>
+    </div>
+    <div class="glass panel">
+      <h3>Ход партии</h3>
+      <ol>
+        <li><b>Раздача ролей.</b> Каждый игрок по очереди берёт устройство, смотрит свою роль и скрывает её перед передачей дальше.</li>
+        <li><b>Ночь.</b> Все закрывают глаза. Ведущий по очереди будит роли, проснувшийся показывает цель жестом (или нажимает сам).</li>
+        <li><b>Утро.</b> Игра объявляет, кто погиб ночью. Секретные действия не раскрываются.</li>
+        <li><b>Обсуждение.</b> Игроки спорят и ищут мафию, пока идёт таймер.</li>
+        <li><b>Голосование.</b> Каждый живой игрок голосует за одного кандидата или воздерживается. Больше всех голосов — выбывает. При ничьей — переголосование между лидерами; повторная ничья — никто не выбывает.</li>
+        <li>Затем снова наступает ночь — пока одна из сторон не победит.</li>
+      </ol>
+    </div>
+    <div class="glass panel">
+      <h3>Порядок ночи</h3>
+      <p>Любовница просыпается первой, чтобы её блокировка успела сработать до проверок Комиссара и Дона. После всех ходов ночь разрешается так: блокировка → охрана и лечение → нападения.</p>
+      <div class="order-chips">${order}</div>
+    </div>
+    <div class="glass panel">
+      <h3>Роли</h3>
+      <div class="rules-roles">${roleCards}</div>
+    </div>
+    <div class="glass panel">
+      <h3>Условия победы</h3>
+      <ul>
+        <li><b>Мирные жители</b> побеждают, когда вся мафия и маньяк устранены.</li>
+        <li><b>Мафия</b> побеждает, когда её становится столько же или больше, чем остальных живых игроков.</li>
+        <li><b>Маньяк</b> побеждает, если остаётся последним или один на один с мирным, когда мафии уже нет.</li>
+        <li>Если погибли все — объявляется ничья.</li>
+      </ul>
+    </div>
+    <div class="glass panel">
+      <h3>Уровни сложности</h3>
+      <ul>${diffs}</ul>
+    </div>
+    <div class="glass panel">
+      <h3>Советы новичкам</h3>
+      <ul>
+        <li>Следите не только за словами, но и за тем, как люди голосуют: мафия редко голосует против своих.</li>
+        <li>Мирному выгодно говорить открыто, мафии — уводить обсуждение в сторону.</li>
+        <li>Комиссару не стоит раскрываться в первый же день: Дон охотится именно на него.</li>
+        <li>Воздерживаться можно, но молчаливых часто подозревают первыми.</li>
+        <li>Ночью никто, кроме проснувшейся роли, не должен смотреть на экран.</li>
+      </ul>
+    </div>
+    <div class="center"><button class="btn btn-gold btn-lg" data-action="go-setup">Начать новую игру</button></div>
+  </section>`);
+}
+
+/* ---------------------------------------------------------------------
+   10. НАСТРОЙКИ ПРИЛОЖЕНИЯ
+   --------------------------------------------------------------------- */
+const fmtDiscussion = (v) => (v > 0 ? fmtTime(v) : 'без лимита');
+const fmtVote = (v) => (v > 0 ? v + ' сек' : 'без таймера');
+
+function renderSettings() {
+  setMode('night');
+  mount(`
+  <section class="screen">
+    ${screenHead('Настройки')}
+    <div class="glass panel">
+      <div class="setting-row">
+        <div class="sr-label"><b>Таймер обсуждения</b><small>Сколько длится дневное обсуждение</small></div>
+        <div class="sr-ctrl">
+          <input type="range" min="0" max="600" step="30" value="${settings.discussionTime}" data-setting="discussionTime" aria-label="Таймер обсуждения">
+          <span class="val" id="val-discussionTime">${fmtDiscussion(settings.discussionTime)}</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="sr-label"><b>Таймер голосования</b><small>По очереди — время на голос каждого игрока; через ведущего — на всё голосование</small></div>
+        <div class="sr-ctrl">
+          <input type="range" min="0" max="90" step="5" value="${settings.voteTime}" data-setting="voteTime" aria-label="Таймер голосования">
+          <span class="val" id="val-voteTime">${fmtVote(settings.voteTime)}</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="sr-label"><b>Способ голосования</b><small>По очереди — каждый голосует сам на устройстве; через ведущего — ведущий отмечает все голоса на одном экране</small></div>
+        <div class="sr-ctrl">
+          <select data-setting="voteMode" aria-label="Способ голосования">
+            <option value="sequential" ${settings.voteMode === 'sequential' ? 'selected' : ''}>По очереди</option>
+            <option value="host" ${settings.voteMode === 'host' ? 'selected' : ''}>Через ведущего</option>
+          </select>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="sr-label"><b>Звуковые эффекты</b><small>Ночью — ветер, вой волков и сверчки, утром — пение птиц</small></div>
+        <div class="sr-ctrl">
+          <button class="btn btn-small btn-glass" data-action="sound-test" data-kind="night">Ночь</button>
+          <button class="btn btn-small btn-glass" data-action="sound-test" data-kind="day">Утро</button>
+          <button class="btn btn-small btn-glass" data-action="sound-test" data-kind="win">Победа</button>
+          <button class="switch ${settings.sound ? 'on' : ''}" data-action="setting-toggle" data-key="sound" role="switch" aria-checked="${settings.sound}" aria-label="Звук"></button></div>
+      </div>
+      <div class="setting-row">
+        <div class="sr-label"><b>Подсказки для новичков</b><small>Советы на каждом этапе игры</small></div>
+        <div class="sr-ctrl"><button class="switch ${settings.hints ? 'on' : ''}" data-action="setting-toggle" data-key="hints" role="switch" aria-checked="${settings.hints}" aria-label="Подсказки"></button></div>
+      </div>
+    </div>
+    <div class="glass panel">
+      <h3>Данные</h3>
+      <p class="muted">Настройки, состав последней партии и статистика хранятся только в этом браузере.</p>
+      <div class="summary-actions" style="justify-content:flex-start">
+        <button class="btn btn-glass" data-action="reset-settings">Вернуть настройки по умолчанию</button>
+        <button class="btn btn-wine" data-action="reset-stats">Очистить статистику</button>
+      </div>
+    </div>
+  </section>`);
+}
+
+/* ---------------------------------------------------------------------
+   11. СТАТИСТИКА
+   --------------------------------------------------------------------- */
+function renderStats() {
+  setMode('night');
+  const s = stats;
+  const total = s.games;
+  const pct = (v) => (total ? Math.round((v / total) * 100) : 0);
+  const hist = s.history.length
+    ? `<ul class="hist">${s.history.map((h) => {
+        const w = WINNERS[h.winner] || WINNERS.draw;
+        const d = new Date(h.date);
+        const date = isNaN(d) ? '' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return `<li><b>${w.icon} ${w.title}</b><span>${h.players} ${plural(h.players, 'игрок', 'игрока', 'игроков')}, ${h.days} ${plural(h.days, 'день', 'дня', 'дней')}, ${fmtTime(h.duration || 0)}, ${esc(h.difficulty || '')}</span><span>${date}</span></li>`;
+      }).join('')}</ul>`
+    : `<p class="empty">Пока нет сыгранных партий. Самое время начать первую.</p>`;
+
+  mount(`
+  <section class="screen">
+    ${screenHead('Статистика')}
+    <div class="glass panel">
+      <div class="stat-grid">
+        <div class="stat"><b>${total}</b><small>всего партий</small></div>
+        <div class="stat"><b class="team-town">${s.town}</b><small>побед мирных (${pct(s.town)}%)</small></div>
+        <div class="stat"><b class="team-mafia">${s.mafia}</b><small>побед мафии (${pct(s.mafia)}%)</small></div>
+        <div class="stat"><b class="team-maniac">${s.maniac}</b><small>побед маньяка</small></div>
+        <div class="stat"><b>${s.draw}</b><small>ничьих</small></div>
+      </div>
+      ${total ? `<div class="winbar" aria-hidden="true">
+        <i style="width:${pct(s.town)}%;background:var(--town)"></i>
+        <i style="width:${pct(s.mafia)}%;background:var(--mafia)"></i>
+        <i style="width:${pct(s.maniac)}%;background:var(--maniac)"></i>
+        <i style="width:${pct(s.draw)}%;background:var(--faint)"></i>
+      </div>` : ''}
+    </div>
+    <div class="glass panel">
+      <h3>Последние партии</h3>
+      ${hist}
+    </div>
+    <div class="summary-actions">
+      <button class="btn btn-wine" data-action="reset-stats" ${total ? '' : 'disabled'}>Очистить статистику</button>
+      <button class="btn btn-gold" data-action="go-setup">Новая игра</button>
+    </div>
+  </section>`);
+}
+
+/* ---------------------------------------------------------------------
+   12. НАСТРОЙКА ПАРТИИ
+   --------------------------------------------------------------------- */
+function ensureNames() {
+  while (setup.names.length < setup.count) setup.names.push('');
+  if (setup.names.length > setup.count) setup.names.length = setup.count;
+}
+
+function specialCount(s) { return SPECIAL_ROLES.filter((r) => s.roles[r]).length; }
+
+/** Состав партии: [{role, count}] */
+function composition(s) {
+  const list = [];
+  if (s.roles.don) {
+    list.push({ role: 'don', count: 1 });
+    if (s.mafia > 1) list.push({ role: 'mafia', count: s.mafia - 1 });
+  } else {
+    list.push({ role: 'mafia', count: s.mafia });
+  }
+  SPECIAL_ROLES.forEach((r) => { if (s.roles[r]) list.push({ role: r, count: 1 }); });
+  const civ = s.count - s.mafia - specialCount(s);
+  if (civ > 0) list.push({ role: 'civilian', count: civ });
+  return list;
+}
+
+/** Проверка корректности состава. Возвращает {errors, warnings, dupIdx} */
+function validateSetup(s) {
+  const errors = [];
+  const warnings = [];
+  const dupIdx = new Set();
+  if (s.count < 5 || s.count > 20) errors.push('Количество игроков должно быть от 5 до 20.');
+  const maxM = maxMafia(s.count);
+  if (s.mafia < 1) errors.push('В игре должна быть хотя бы одна мафия.');
+  if (s.mafia > maxM) errors.push(`Для ${s.count} игроков мафии может быть не больше ${maxM}.`);
+  const sp = specialCount(s);
+  const civ = s.count - s.mafia - sp;
+  if (civ < 0) errors.push(`Ролей больше, чем игроков: нужно ${s.mafia + sp} мест, а игроков ${s.count}. Отключите роли или добавьте игроков.`);
+  else if (civ === 0) warnings.push('Ни одного мирного жителя без способностей — партия будет очень быстрой.');
+  if (s.roles.maniac && s.count < 7) warnings.push('Маньяк лучше раскрывается в партиях от 7 игроков.');
+
+  const seen = new Map();
+  s.names.forEach((n, i) => {
+    const key = n.trim().toLowerCase() || `игрок ${i + 1}`;
+    if (seen.has(key)) { dupIdx.add(i); dupIdx.add(seen.get(key)); } else seen.set(key, i);
+  });
+  if (dupIdx.size) errors.push('Имена игроков повторяются — сделайте их разными, чтобы не путаться при голосовании.');
+  const empty = s.names.filter((n) => !n.trim()).length;
+  if (empty) warnings.push(`Без имени: ${empty}. Им будут присвоены имена «Игрок N».`);
+  return { errors, warnings, dupIdx };
+}
+
+function renderSetup() {
+  setMode('night');
+  ensureNames();
+  const s = setup;
+  const maxM = maxMafia(s.count);
+  const roleToggles = OPTIONAL_ROLES.map((r) => `
+    <button type="button" class="role-toggle ${s.roles[r] ? 'on' : ''}" data-action="toggle-role" data-role="${r}" aria-pressed="${s.roles[r]}">
+      <span class="rt-icon">${ROLES[r].icon}</span>
+      <span style="flex:1">
+        <span class="rt-name">${ROLES[r].name}<span class="switch"></span></span>
+        <span class="rt-desc">${r === 'don' ? 'Занимает одно из мест мафии. ' : ''}${ROLES[r].goal}</span>
+      </span>
+    </button>`).join('');
+  const diffs = Object.entries(DIFFICULTY).map(([k, d]) => `
+    <button type="button" class="${s.difficulty === k ? 'on' : ''}" data-action="set-diff" data-diff="${k}" aria-pressed="${s.difficulty === k}">
+      <b>${d.icon} ${d.name}</b><small>${d.desc}</small>
+    </button>`).join('');
+
+  mount(`
+  <section class="screen">
+    ${screenHead('Настройка партии')}
+    <div class="two-col">
+      <div class="glass panel">
+        <h3><span class="step-n">1</span> Игроки</h3>
+        <div class="stepper">
+          <button data-action="count-dec" ${s.count <= 5 ? 'disabled' : ''} aria-label="Меньше игроков">−</button>
+          <div class="stepper-val"><b id="count-val">${s.count}</b><small>${plural(s.count, 'игрок', 'игрока', 'игроков')}</small></div>
+          <button data-action="count-inc" ${s.count >= 20 ? 'disabled' : ''} aria-label="Больше игроков">+</button>
+        </div>
+        <input type="range" class="range" min="5" max="20" value="${s.count}" id="count-range" aria-label="Количество игроков">
+        <div class="names-head">
+          <h4>Имена</h4>
+          <div>
+            <button class="btn btn-small btn-glass" data-action="names-auto">Заполнить автоматически</button>
+            <button class="btn btn-small btn-ghost" data-action="names-clear">Очистить</button>
+          </div>
+        </div>
+        <div class="names-grid">
+          ${s.names.map((n, i) => `<label class="name-field" id="nf-${i}"><span>${i + 1}</span><input type="text" maxlength="16" data-name-idx="${i}" value="${esc(n)}" placeholder="Игрок ${i + 1}" autocomplete="off"></label>`).join('')}
+        </div>
+      </div>
+
+      <div>
+        <div class="glass panel">
+          <h3><span class="step-n">2</span> Мафия</h3>
+          <div class="stepper">
+            <button data-action="mafia-dec" ${s.mafia <= 1 ? 'disabled' : ''} aria-label="Меньше мафии">−</button>
+            <div class="stepper-val"><b>${s.mafia}</b><small>${plural(s.mafia, 'мафиози', 'мафиози', 'мафиози')}</small></div>
+            <button data-action="mafia-inc" ${s.mafia >= maxM ? 'disabled' : ''} aria-label="Больше мафии">+</button>
+          </div>
+          <p class="muted center" style="font-size:.88rem">Для ${s.count} ${plural(s.count, 'игрока', 'игроков', 'игроков')} — от 1 до ${maxM}.${s.roles.don ? ' Дон входит в это число.' : ''}</p>
+        </div>
+        <div class="glass panel">
+          <h3><span class="step-n">3</span> Дополнительные роли</h3>
+          <div class="role-toggles">${roleToggles}</div>
+        </div>
+        <div class="glass panel">
+          <h3><span class="step-n">4</span> Сложность</h3>
+          <div class="seg">${diffs}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass panel" id="setup-summary"></div>
+  </section>`);
+  renderSetupSummary();
+}
+
+/** Перерисовка только блока итогов (чтобы не терять фокус в полях имён) */
+function renderSetupSummary() {
+  const box = $('#setup-summary');
+  if (!box) return;
+  const v = validateSetup(setup);
+  $$('.name-field').forEach((el, i) => el.classList.toggle('err', v.dupIdx.has(i)));
+  const comp = composition(setup).map((c) => `<span class="chip">${ROLES[c.role].icon} ${ROLES[c.role].name} <b>×${c.count}</b></span>`).join('');
+  box.innerHTML = `
+    <h3>Состав партии</h3>
+    <div class="comp">${comp}</div>
+    ${v.errors.map((e) => `<div class="msg err">${e}</div>`).join('')}
+    ${v.warnings.map((w) => `<div class="msg warn">${w}</div>`).join('')}
+    ${hint('После старта роли раздаются случайно. Передавайте устройство по кругу: каждый смотрит свою роль и обязательно скрывает её.')}
+    <div class="summary-actions">
+      <button class="btn btn-gold btn-lg" data-action="start-game" ${v.errors.length ? 'disabled' : ''}>Раздать роли</button>
+    </div>`;
+}
+
+function setCount(n) {
+  setup.count = Math.min(20, Math.max(5, n));
+  setup.mafia = Math.min(setup.mafia, maxMafia(setup.count));
+  ensureNames();
+  saveSetup();
+  renderSetup();
+}
+
+/* ---------------------------------------------------------------------
+   13. СОЗДАНИЕ ПАРТИИ И РАЗДАЧА РОЛЕЙ
+   --------------------------------------------------------------------- */
+function buildRoleList(s) {
+  const roles = [];
+  composition(s).forEach((c) => { for (let i = 0; i < c.count; i++) roles.push(c.role); });
+  return roles;
+}
+
+function createGame() {
+  const s = setup;
+  const v = validateSetup(s);
+  if (v.errors.length) { toast(v.errors[0]); return; }
+  const names = s.names.map((n, i) => n.trim() || `Игрок ${i + 1}`);
+  const roles = shuffle(buildRoleList(s));
+  if (roles.length !== names.length) { toast('Ошибка состава: число ролей не совпадает с числом игроков.'); return; }
+
+  game = {
+    players: names.map((name, i) => ({ id: i, num: i + 1, name, role: roles[i], alive: true, votes: 0, votedFor: undefined, diedRound: null, cause: null })),
+    diffKey: s.difficulty,
+    diff: DIFFICULTY[s.difficulty],
+    round: 1,
+    phase: 'reveal',
+    revealIdx: 0,
+    revealStage: 'pass',
+    night: null,
+    lastNight: null,
+    vote: null,
+    voteResult: null,
+    discussion: null,
+    lastDoctor: null,
+    lastMistress: null,
+    lastGuard: null,
+    doctorSelfUsed: false,
+    pendingWinner: null,
+    winner: null,
+    saved: false,
+    selectedId: null,
+    log: [],
+    chat: [],
+    seq: 0,
+    startTime: Date.now(),
+    endTime: null
+  };
+  logEvent(`Партия началась: ${names.length} ${plural(names.length, 'игрок', 'игрока', 'игроков')}, сложность «${game.diff.name}».`, 'info');
+  logEvent('Роли: ' + game.players.map((p) => `${p.name} — ${ROLES[p.role].name}`).join(', ') + '.', 'secret', true);
+  renderReveal();
+}
+
+function renderReveal() {
+  setMode('night');
+  const g = game;
+  const n = g.players.length;
+  const p = g.players[g.revealIdx];
+  const prog = `<div class="progress"><i style="width:${(g.revealIdx / n) * 100}%"></i></div>`;
+
+  if (!p) {
+    mount(`${gameHeader()}
+    <section class="screen reveal-wrap">
+      ${prog}
+      <div class="glass pass-card">
+        <h2>Все роли розданы</h2>
+        <p>Положите устройство в центр стола. Дальше им управляет ведущий: он будит роли и вводит их выбор.</p>
+        ${hint('Ночью все закрывают глаза. Ведущий читает, кто просыпается, а роль показывает цель жестом или нажимает на экран сама.')}
+        <button class="btn btn-gold btn-lg" data-action="start-night">Начать первую ночь</button>
+      </div>
+    </section>`);
+    return;
+  }
+
+  if (g.revealStage === 'pass') {
+    mount(`${gameHeader()}
+    <section class="screen reveal-wrap">
+      ${prog}
+      <div class="glass pass-card">
+        <div class="pass-step">Игрок ${g.revealIdx + 1} из ${n}</div>
+        <div class="art-frame card-back">${cardBackArt()}</div>
+        <h2>№${p.num} ${esc(p.name)}</h2>
+        <p>Передайте устройство этому игроку. Остальные — не смотрите на экран.</p>
+        <button class="btn btn-gold btn-lg" data-action="reveal-show">Посмотреть роль</button>
+      </div>
+    </section>`);
+    return;
+  }
+
+  // Роль показана
+  const r = ROLES[p.role];
+  let mates = '';
+  if (r.team === 'mafia') {
+    const others = g.players.filter((x) => x.id !== p.id && isMafiaTeam(x));
+    mates = `<div class="mates"><b>Ваш клан:</b><br>${others.length ? others.map((x) => `№${x.num} ${esc(x.name)}${x.role === 'don' ? ' — Дон' : ''}`).join('<br>') : 'Вы действуете в одиночку.'}</div>`;
+  }
+  const extra = p.role === 'doctor'
+    ? `<p class="role-goal">${g.diff.doctorSelfHeal ? 'На этой сложности можно один раз вылечить себя.' : 'На этой сложности лечить себя нельзя.'}</p>` : '';
+  mount(`${gameHeader()}
+  <section class="screen reveal-wrap">
+    ${prog}
+    <div class="glass role-card t-${r.team}">
+      <div class="art-frame" style="--art:${ART_COLORS[p.role]}">${roleArt(p.role)}</div>
+      <div class="pass-step">${esc(p.name)}, ваша роль:</div>
+      <h2 class="role-name team-${r.team}">${r.name}</h2>
+      <div class="role-team team-${r.team}">${TEAMS[r.team].name}</div>
+      <p class="role-desc">${r.desc}</p>
+      <p class="role-goal"><b>Цель:</b> ${r.goal}</p>
+      ${extra}
+      ${mates}
+      <button class="btn btn-wine btn-lg" data-action="reveal-hide">Скрыть роль</button>
+    </div>
+  </section>`);
+}
+
+/* ---------------------------------------------------------------------
+   14. ИГРОВАЯ ШАПКА И ПАНЕЛЬ ИГРОКОВ / ЖУРНАЛА
+   --------------------------------------------------------------------- */
+function gameHeader() {
+  const g = game;
+  const alive = alivePlayers().length;
+  const map = {
+    reveal: ['🃏', 'Раздача ролей', 'night'],
+    night: ['🌙', `Ночь ${g.round}`, 'night'],
+    morning: ['🌅', `Утро, день ${g.round}`, 'day'],
+    discussion: ['💬', `День ${g.round}: обсуждение`, 'day'],
+    vote: ['🗳', `День ${g.round}: голосование`, 'day'],
+    voteResult: ['⚖️', `День ${g.round}: итоги`, 'day'],
+    over: ['🏁', 'Партия окончена', 'day']
+  };
+  const [icon, label, cls] = map[g.phase] || ['', '', 'night'];
+  return `
+  <header class="game-header glass">
+    <div class="gh-left">
+      <span class="gh-logo">MAFIA</span>
+      <span class="gh-phase ${cls}">${label}</span>
+      <span class="gh-alive">В игре: <b>${alive}</b> из ${g.players.length}</span>
+    </div>
+    <div class="gh-actions">
+      <button class="hdr-btn" data-action="open-players">Игроки</button>
+      <button class="hdr-btn" data-action="open-chat">Чат</button>
+      <button class="hdr-btn" data-action="open-log">Журнал</button>
+      <button class="hdr-btn" data-action="toggle-sound">${settings.sound ? 'Звук вкл' : 'Звук выкл'}</button>
+      <button class="hdr-btn" data-action="restart-game">Заново</button>
+      <button class="hdr-btn" data-action="exit-menu">Меню</button>
+    </div>
+  </header>`;
+}
+
+let drawerTab = 'players';
+
+function openDrawer(tab) {
+  if (!game) return;
+  drawerTab = tab;
+  $('#drawer').classList.add('open');
+  $('#drawer-back').classList.add('open');
+  renderDrawer();
+}
+
+function closeDrawer() {
+  $('#drawer').classList.remove('open');
+  $('#drawer-back').classList.remove('open');
+}
+
+function renderDrawer() {
+  const d = $('#drawer');
+  if (!d.classList.contains('open') || !game) return;
+  const g = game;
+  const over = g.phase === 'over';
+  let body;
+  if (drawerTab === 'players') {
+    const alive = alivePlayers().length;
+    body = `
+      <div class="drawer-sum">
+        <span class="chip">В игре <b>${alive}</b></span>
+        <span class="chip">Выбыли <b>${g.players.length - alive}</b></span>
+      </div>
+      ${hint('Нажмите на карточку, чтобы выделить игрока — удобно, когда обсуждаете кого-то конкретного.')}
+      <div class="pgrid">${g.players.map((p) => {
+        let extra = '';
+        if (p.votes > 0) extra += `<span class="pc-extra">против: ${p.votes}</span>`;
+        if (p.votedFor !== undefined) extra += `<span class="pc-status">голос: ${p.votedFor === null ? 'воздержался' : '№' + byId(p.votedFor).num}</span>`;
+        return playerCard(p, { action: 'select-player', selected: g.selectedId === p.id, extra });
+      }).join('')}</div>`;
+  } else if (drawerTab === 'chat') {
+    body = `<p class="muted" style="margin-bottom:10px;font-size:.88rem">${over ? 'Предположения проверены: зелёные — угадали.' : 'Написать можно на экранах обсуждения и голосования.'}</p>
+      <div class="chat-log">${chatLogHtml()}</div>`;
+  } else {
+    const entries = g.log.filter((e) => over || !e.secret).slice().reverse();
+    body = `
+      ${over ? '' : '<p class="muted" style="margin-bottom:10px;font-size:.88rem">Секретные ночные действия откроются в конце партии.</p>'}
+      <ul class="log-list">${entries.map((e) => `<li class="k-${e.secret ? 'secret' : e.kind}"><small>${e.secret ? 'секретно · ' : ''}Раунд ${e.round}</small>${esc(e.text)}</li>`).join('') || '<li>Событий пока нет.</li>'}</ul>`;
+  }
+  d.innerHTML = `
+    <div class="drawer-top">
+      <div class="tabs" role="tablist">
+        <button class="${drawerTab === 'players' ? 'on' : ''}" data-action="drawer-tab" data-tab="players" role="tab">Игроки</button>
+        <button class="${drawerTab === 'chat' ? 'on' : ''}" data-action="drawer-tab" data-tab="chat" role="tab">Чат</button>
+        <button class="${drawerTab === 'log' ? 'on' : ''}" data-action="drawer-tab" data-tab="log" role="tab">Журнал</button>
+      </div>
+      <button class="icon-btn" data-action="close-drawer" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="drawer-body">${body}</div>`;
+}
+
+/* ---------------------------------------------------------------------
+   14.1 ЧАТ ИГРОКОВ
+   Живые игроки пишут от своего имени: обвинения, аргументы
+   и предположения «я думаю, №N — такая-то роль».
+   Сообщения хранятся в game.chat; в конце партии предположения
+   проверяются и подсвечиваются как «верно» / «мимо».
+   --------------------------------------------------------------------- */
+/** Роли для поля «в роли»: только те, что есть в этой партии */
+function chatRoleOptions() {
+  const present = new Set(game.players.map((p) => p.role));
+  return Object.keys(ROLES).filter((r) => present.has(r))
+    .map((r) => `<option value="${r}" ${r === 'mafia' ? 'selected' : ''}>${ROLES[r].name}</option>`).join('');
+}
+
+/** Угадал ли игрок. «Мафия» засчитывается для любого члена клана, включая Дона */
+function guessCorrect(m) {
+  const t = byId(m.guess.target);
+  if (!t) return false;
+  if (m.guess.role === 'mafia') return isMafiaTeam(t);
+  return t.role === m.guess.role;
+}
+
+function chatMsgHtml(m) {
+  const a = byId(m.author);
+  const over = game.phase === 'over';
+  let guess = '';
+  if (m.guess) {
+    const t = byId(m.guess.target);
+    const ok = over ? guessCorrect(m) : null;
+    guess = `<span class="cm-guess ${ok === null ? '' : ok ? 'ok' : 'bad'}">считает: №${t.num} ${esc(t.name)} — ${ROLES[m.guess.role].name}${ok === null ? '' : ok ? ', верно' : ', мимо'}</span>`;
+  }
+  return `<div class="chat-msg">
+    <div class="cm-head"><span class="cm-author">№${a.num} ${esc(a.name)}</span><span class="cm-meta">день ${m.round}</span></div>
+    ${m.text ? `<div class="cm-text">${esc(m.text)}</div>` : ''}
+    ${guess}
+  </div>`;
+}
+
+function chatLogHtml() {
+  return game.chat.length
+    ? game.chat.map(chatMsgHtml).join('')
+    : '<p class="chat-empty">Пока тихо. Напишите, кого подозреваете и почему.</p>';
+}
+
+/** Панель чата. defaultAuthor — кто выбран автором по умолчанию (например, текущий голосующий) */
+function chatPanel(defaultAuthor = null) {
+  const alive = alivePlayers();
+  const opt = (p, sel) => `<option value="${p.id}" ${sel ? 'selected' : ''}>№${p.num} ${esc(p.name)}</option>`;
+  return `
+  <aside class="glass panel chat" aria-label="Чат игроков">
+    <div class="chat-head"><h3>Чат города</h3><span class="muted" id="chat-count">${game.chat.length} ${plural(game.chat.length, 'сообщение', 'сообщения', 'сообщений')}</span></div>
+    <div class="chat-log" id="chat-log" aria-live="polite">${chatLogHtml()}</div>
+    <div class="chat-compose">
+      <label class="fld fld-wide"><span>Кто пишет</span><select id="chat-author">${alive.map((p) => opt(p, p.id === defaultAuthor)).join('')}</select></label>
+      <label class="fld"><span>Подозреваю</span><select id="chat-target"><option value="">никого</option>${alive.map((p) => opt(p, false)).join('')}</select></label>
+      <label class="fld"><span>в роли</span><select id="chat-role">${chatRoleOptions()}</select></label>
+      <label class="fld fld-wide"><span>Сообщение</span><input id="chat-text" type="text" maxlength="200" placeholder="Например: №4 весь день уводит разговор в сторону" autocomplete="off"></label>
+      <button class="btn btn-primary" data-action="chat-send">Отправить</button>
+    </div>
+  </aside>`;
+}
+
+function scrollChat() {
+  const log = $('#chat-log');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function sendChat() {
+  if (!game) return;
+  const authorEl = $('#chat-author'), textEl = $('#chat-text'), targetEl = $('#chat-target'), roleEl = $('#chat-role');
+  if (!authorEl || !textEl) return;
+  const author = Number(authorEl.value);
+  const a = byId(author);
+  if (!a || !a.alive) { toast('Писать в чат могут только живые игроки'); return; }
+  const text = textEl.value.trim().slice(0, 200);
+  let guess = null;
+  if (targetEl.value !== '') {
+    const target = Number(targetEl.value);
+    if (target === author) { toast('Нельзя подозревать самого себя'); return; }
+    guess = { target, role: roleEl.value };
+  }
+  if (!text && !guess) { toast('Напишите сообщение или выберите подозреваемого'); return; }
+  game.chat.push({ author, text, guess, round: game.round, ts: Date.now() });
+  textEl.value = '';
+  targetEl.value = '';
+  const log = $('#chat-log');
+  if (log) log.innerHTML = chatLogHtml();
+  const cnt = $('#chat-count');
+  if (cnt) cnt.textContent = `${game.chat.length} ${plural(game.chat.length, 'сообщение', 'сообщения', 'сообщений')}`;
+  scrollChat();
+  renderDrawer();
+  textEl.focus();
+}
+
+/** Итоги предположений по игрокам — для финального экрана */
+function guessScoreHtml() {
+  const by = new Map();
+  game.chat.filter((m) => m.guess).forEach((m) => {
+    const r = by.get(m.author) || { ok: 0, all: 0 };
+    r.all++;
+    if (guessCorrect(m)) r.ok++;
+    by.set(m.author, r);
+  });
+  if (!by.size) return '';
+  const rows = [...by.entries()].sort((a, b) => b[1].ok - a[1].ok || a[1].all - b[1].all)
+    .map(([id, r]) => `<li><span>№${byId(id).num} ${esc(byId(id).name)}</span><span>${r.ok} из ${r.all} верно</span></li>`).join('');
+  return `<ul class="guess-score">${rows}</ul>`;
+}
+
+/* ---------------------------------------------------------------------
+   15. НОЧЬ
+   --------------------------------------------------------------------- */
+function startNight() {
+  game.phase = 'night';
+  game.night = { steps: NIGHT_ORDER.filter(roleExists), idx: 0, choices: {}, stage: 'choose', pending: null, checkResult: null, resultShown: false };
+  logEvent(`Ночь ${game.round}. Город засыпает.`, 'night');
+  Sound.night();
+  phaseOverlay('night', 'ГОРОД ЗАСЫПАЕТ', `Ночь ${game.round}`, renderNight);
+}
+
+/** Возможные цели для роли: [{p, reason}] — reason !== '' значит выбрать нельзя */
+function nightTargets(role) {
+  const g = game;
+  const actor = role === 'mafia' ? null : aliveByRole(role);
+  return alivePlayers().map((p) => {
+    let reason = '';
+    if (role === 'mafia') {
+      if (isMafiaTeam(p)) reason = 'свой';
+    } else if (actor && p.id === actor.id) {
+      if (role === 'doctor') {
+        if (!g.diff.doctorSelfHeal) reason = 'себя нельзя';
+        else if (g.doctorSelfUsed) reason = 'себя уже лечил';
+      } else {
+        reason = 'это вы';
+      }
+    }
+    if (!reason) {
+      if (role === 'doctor' && g.lastDoctor === p.id) reason = 'лечил прошлой ночью';
+      if (role === 'mistress' && g.lastMistress === p.id) reason = 'была прошлой ночью';
+      if (role === 'bodyguard' && g.lastGuard === p.id) reason = 'охранял прошлой ночью';
+    }
+    return { p, reason };
+  });
+}
+
+function renderNight() {
+  setMode('night');
+  const g = game;
+  const ns = g.night;
+  if (ns.idx >= ns.steps.length) { finishNight(); return; }
+  const role = ns.steps[ns.idx];
+  const def = NIGHT_STEPS[role];
+  const actorAlive = role === 'mafia' ? mafiaAlive().length > 0 : !!aliveByRole(role);
+  const dots = ns.steps.map((r, i) => `<span class="nd ${i < ns.idx ? 'done' : ''} ${i === ns.idx ? 'cur' : ''}" title="${ROLES[r].name}">${NIGHT_STEPS[r].icon}</span>`).join('');
+
+  let body;
+  if (!actorAlive) {
+    body = `
+      <p class="night-prompt">Эта роль больше не участвует в игре.</p>
+      ${hint('Ведущий: выдержите паузу в несколько секунд, будто роль делает выбор, — так никто не поймёт, что она выбыла.')}
+      <div class="action-bar"><button class="btn btn-glass btn-lg" data-action="night-next">Далее</button></div>`;
+  } else if (ns.stage === 'choose') {
+    let prompt = def.prompt;
+    if (role === 'mafia' && aliveByRole('don')) prompt += ' Решающее слово — за Доном.';
+    const targets = nightTargets(role);
+    body = `
+      <p class="night-prompt">${prompt}</p>
+      ${hint(NIGHT_HINTS[role])}
+      <div class="pgrid">${targets.map((t) => playerCard(t.p, { action: 'night-select', reason: t.reason, selected: ns.pending === t.p.id, mafiaTarget: role === 'mafia' || role === 'maniac', hideRole: true })).join('')}</div>
+      <div class="action-bar">
+        <button class="btn btn-ghost" data-action="night-skip">${def.skip}</button>
+        <button class="btn btn-gold btn-lg" id="night-confirm" data-action="night-confirm" ${ns.pending == null ? 'disabled' : ''}>${def.confirm}</button>
+      </div>`;
+  } else if (!ns.resultShown) {
+    body = `
+      <div class="secret-box">
+        <p>Результат увидит только ${role === 'don' ? 'Дон' : 'Комиссар'}. Убедитесь, что остальные не смотрят.</p>
+        <button class="btn btn-gold btn-lg" data-action="night-show-result">Показать результат</button>
+      </div>`;
+  } else {
+    body = `
+      <div class="secret-box">
+        ${checkResultHtml(role, ns.checkResult)}
+        <button class="btn btn-wine btn-lg" data-action="night-next">Скрыть и продолжить</button>
+      </div>`;
+  }
+
+  mount(`${gameHeader()}
+  <section class="screen">
+    <div class="night-steps" aria-label="Порядок ночи">${dots}</div>
+    <div class="glass panel night-panel">
+      <div class="art-frame small" style="--art:${ART_COLORS[role]}">${roleArt(role)}</div>
+      <h2>${def.title}</h2>
+      ${body}
+    </div>
+  </section>`);
+}
+
+/** Проверка Комиссара или Дона (с учётом блокировки Любовницы) */
+function computeCheck(role, targetId) {
+  const g = game;
+  const actor = aliveByRole(role);
+  const mistress = aliveByRole('mistress');
+  const blockedId = mistress && g.night.choices.mistress != null ? g.night.choices.mistress : null;
+  const t = byId(targetId);
+  if (actor && actor.id === blockedId) {
+    logEvent(`${ROLES[role].name} хотел проверить ${pname(targetId)}, но был заблокирован Любовницей.`, 'secret', true);
+    return { blocked: true, target: t };
+  }
+  if (role === 'don') {
+    const isCom = t.role === 'commissar';
+    logEvent(`Дон проверил ${pname(targetId)}: ${isCom ? 'это Комиссар' : 'не Комиссар'}.`, 'secret', true);
+    return { target: t, isCommissar: isCom };
+  }
+  let mafia = isMafiaTeam(t);
+  if (t.role === 'don' && g.diff.donHidden) mafia = false;
+  const exact = g.diff.exactCheck ? ROLES[t.role].name : null;
+  logEvent(`Комиссар проверил ${pname(targetId)}: ${mafia ? 'мафия' : 'не мафия'}${exact ? ' (' + exact + ')' : ''}.`, 'secret', true);
+  return { target: t, mafia, exact };
+}
+
+function checkResultHtml(role, r) {
+  const name = `№${r.target.num} ${esc(r.target.name)}`;
+  if (r.blocked) {
+    return `<div class="check-res neutral"><h3>Проверка сорвалась</h3><p>Этой ночью вас навестила Любовница — способность не сработала.</p></div>`;
+  }
+  if (role === 'don') {
+    return r.isCommissar
+      ? `<div class="check-res bad"><h3>${name} — Комиссар</h3><p>Клан нашёл шерифа.</p></div>`
+      : `<div class="check-res neutral"><h3>${name} — не Комиссар</h3><p>Поиски продолжаются.</p></div>`;
+  }
+  return r.mafia
+    ? `<div class="check-res bad"><h3>${name} — мафия</h3>${r.exact ? `<p>Точная роль: ${r.exact}</p>` : ''}</div>`
+    : `<div class="check-res good"><h3>${name} — не мафия</h3>${r.exact ? `<p>Точная роль: ${r.exact}</p>` : ''}</div>`;
+}
+
+function nightAdvance() {
+  const ns = game.night;
+  ns.idx++;
+  ns.stage = 'choose';
+  ns.pending = null;
+  ns.checkResult = null;
+  ns.resultShown = false;
+  renderNight();
+}
+
+/**
+ * Разрешение ночи.
+ * 1) Любовница блокирует цель.
+ * 2) Доктор лечит, Телохранитель охраняет (если не заблокированы).
+ * 3) Нападения мафии и маньяка: охрана перенаправляет удар на Телохранителя,
+ *    лечение отменяет смерть.
+ */
+function resolveNight() {
+  const g = game;
+  const ch = g.night.choices;
+  const mistress = aliveByRole('mistress');
+  const doctor = aliveByRole('doctor');
+  const guardActor = aliveByRole('bodyguard');
+  const maniac = aliveByRole('maniac');
+  const blockedId = mistress && ch.mistress != null ? ch.mistress : null;
+  const blocked = (p) => !p || p.id === blockedId;
+
+  if (mistress) {
+    logEvent(ch.mistress != null ? `Любовница навестила ${pname(ch.mistress)}.` : 'Любовница осталась дома.', 'secret', true);
+  }
+
+  const attacks = [];
+  const mafiaTeam = mafiaAlive();
+  if (ch.mafia != null) {
+    const mafiaBlocked = mafiaTeam.length > 0 && mafiaTeam.every((p) => p.id === blockedId);
+    if (mafiaBlocked) logEvent(`Мафия целилась в ${pname(ch.mafia)}, но последний мафиози был заблокирован.`, 'secret', true);
+    else { attacks.push({ target: ch.mafia, cause: 'mafia' }); logEvent(`Мафия стреляла в ${pname(ch.mafia)}.`, 'secret', true); }
+  } else if (mafiaTeam.length) {
+    logEvent('Мафия не стреляла.', 'secret', true);
+  }
+  if (maniac) {
+    if (ch.maniac != null) {
+      if (blocked(maniac)) logEvent(`Маньяк хотел убить ${pname(ch.maniac)}, но был заблокирован.`, 'secret', true);
+      else { attacks.push({ target: ch.maniac, cause: 'maniac' }); logEvent(`Маньяк напал на ${pname(ch.maniac)}.`, 'secret', true); }
+    } else logEvent('Маньяк затаился.', 'secret', true);
+  }
+
+  let heal = null;
+  if (doctor && ch.doctor != null) {
+    if (blocked(doctor)) logEvent(`Доктор хотел лечить ${pname(ch.doctor)}, но был заблокирован.`, 'secret', true);
+    else { heal = ch.doctor; logEvent(`Доктор лечил ${pname(ch.doctor)}.`, 'secret', true); }
+  }
+  let guard = null;
+  if (guardActor && ch.bodyguard != null) {
+    if (blocked(guardActor)) logEvent(`Телохранитель хотел охранять ${pname(ch.bodyguard)}, но был заблокирован.`, 'secret', true);
+    else { guard = ch.bodyguard; logEvent(`Телохранитель охранял ${pname(ch.bodyguard)}.`, 'secret', true); }
+  }
+
+  const deaths = new Map();
+  let saves = 0;
+  attacks.forEach((a) => {
+    let victim = a.target;
+    if (guard != null && guard === victim && guardActor) {
+      victim = guardActor.id;
+      logEvent(`Телохранитель закрыл собой ${pname(a.target)}.`, 'secret', true);
+    }
+    if (heal != null && heal === victim) {
+      saves++;
+      logEvent(`Доктор спас ${pname(victim)}.`, 'secret', true);
+      return;
+    }
+    if (!deaths.has(victim)) deaths.set(victim, a.cause);
+  });
+
+  // Память ограничений на следующую ночь
+  g.lastDoctor = doctor ? (ch.doctor != null ? ch.doctor : null) : null;
+  if (doctor && ch.doctor === doctor.id) g.doctorSelfUsed = true;
+  g.lastMistress = mistress ? (ch.mistress != null ? ch.mistress : null) : null;
+  g.lastGuard = guardActor ? (ch.bodyguard != null ? ch.bodyguard : null) : null;
+
+  const dead = [];
+  deaths.forEach((cause, id) => {
+    const p = byId(id);
+    if (!p || !p.alive) return;
+    p.alive = false;
+    p.cause = cause;
+    p.diedRound = g.round;
+    dead.push(p.id);
+    const reveal = g.diff.revealOnDeath ? ` Роль: ${ROLES[p.role].name}.` : '';
+    logEvent(`Этой ночью погиб(ла) ${p.name} (№${p.num}).${reveal}`, 'death');
+  });
+  if (!dead.length) logEvent('Этой ночью никто не погиб.', 'night');
+  return { dead, saves };
+}
+
+function finishNight() {
+  const g = game;
+  g.lastNight = resolveNight();
+  g.phase = 'morning';
+  g.pendingWinner = checkWin();
+  Sound.day();
+  phaseOverlay('day', 'ГОРОД ПРОСЫПАЕТСЯ', `День ${g.round}`, () => {
+    if (g.lastNight.dead.length) setTimeout(() => { Sound.death(); TG.haptic('warning'); }, 300);
+    renderMorning();
+  });
+}
+
+/* ---------------------------------------------------------------------
+   16. ДЕНЬ: УТРО И ОБСУЖДЕНИЕ
+   --------------------------------------------------------------------- */
+function renderMorning() {
+  setMode('day');
+  const g = game;
+  const res = g.lastNight || { dead: [], saves: 0 };
+  const deadHtml = res.dead.length
+    ? `<div class="death-list">${res.dead.map((id, i) => {
+        const p = byId(id);
+        const r = ROLES[p.role];
+        return `<div class="death-item" style="animation-delay:${i * 0.25}s"><small>погиб(ла) этой ночью</small><b>${esc(p.name)}</b><small>№${p.num}${g.diff.revealOnDeath ? ` · <span class="team-${r.team}">${r.icon} ${r.name}</span>` : ''}</small></div>`;
+      }).join('')}</div>`
+    : `<p class="calm">Этой ночью никто не погиб</p>`;
+  const saveNote = res.saves > 0 ? `<p class="muted">Ходят слухи, что кто-то этой ночью чудом избежал смерти.</p>` : '';
+  const alive = alivePlayers();
+  const actions = g.pendingWinner
+    ? `<div class="banner-win">Игра окончена — одна из сторон добилась своего.</div>
+       <div class="action-bar" style="margin-top:14px"><button class="btn btn-gold btn-lg" data-action="to-gameover">Подвести итоги</button></div>`
+    : `<div class="action-bar">
+         <button class="btn btn-ghost" data-action="start-vote">Сразу к голосованию</button>
+         <button class="btn btn-gold btn-lg" data-action="go-discussion">Начать обсуждение</button>
+       </div>`;
+
+  mount(`${gameHeader()}
+  <section class="screen">
+    <div class="glass panel center">
+      <h2>Утро. День ${g.round}</h2>
+      ${deadHtml}
+      ${saveNote}
+      ${g.pendingWinner ? '' : hint('Город просыпается. Обсудите, кто вёл себя подозрительно, — и помните, что мафия сидит среди вас.')}
+      ${actions}
+    </div>
+    <div class="glass panel">
+      <h3>В живых: ${alive.length}</h3>
+      <div class="pgrid">${alive.map((p) => playerCard(p)).join('')}</div>
+    </div>
+  </section>`);
+}
+
+function startDiscussion() {
+  const total = settings.discussionTime;
+  game.phase = 'discussion';
+  game.discussion = { total, remaining: total, running: total > 0, ended: false };
+  logEvent(`День ${game.round}: началось обсуждение.`, 'info');
+  renderDiscussion();
+}
+
+function renderDiscussion() {
+  setMode('day');
+  const g = game;
+  const d = g.discussion;
+  const C = 339.29;
+  const timer = d.total > 0
+    ? `<div class="timer-wrap">
+         <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+           <circle class="ring-bg" cx="60" cy="60" r="54"></circle>
+           <circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="54" stroke-dasharray="${C}" stroke-dashoffset="0"></circle>
+         </svg>
+         <div class="timer-center"><div class="timer-text" id="disc-time">${fmtTime(d.remaining)}</div><div class="timer-label" id="disc-label">обсуждение</div></div>
+       </div>
+       <div class="timer-controls">
+         <button class="btn btn-glass" data-action="timer-toggle" id="timer-toggle">${d.running ? 'Пауза' : 'Продолжить'}</button>
+         <button class="btn btn-glass" data-action="timer-add">+30 сек</button>
+         <button class="btn btn-ghost" data-action="timer-reset">Сначала</button>
+       </div>`
+    : `<p class="calm">Обсуждение без ограничения по времени</p>`;
+
+  mount(`${gameHeader()}
+  <section class="screen with-chat">
+    <div>
+    <div class="glass panel center">
+      <h2>Обсуждение</h2>
+      <p class="muted">Каждый живой игрок может высказаться. Выбывшие молчат.</p>
+      ${timer}
+      ${hint('Попросите каждого по кругу назвать, кого он подозревает и почему. Противоречия в ответах — лучшая улика.')}
+      <div class="action-bar" style="margin-top:16px"><button class="btn btn-gold btn-lg" data-action="start-vote">Перейти к голосованию</button></div>
+    </div>
+    <div class="glass panel">
+      <h3>В живых: ${alivePlayers().length}</h3>
+      <div class="pgrid">${alivePlayers().map((p) => playerCard(p, { action: 'select-player', selected: g.selectedId === p.id })).join('')}</div>
+    </div>
+    </div>
+    ${chatPanel()}
+  </section>`);
+  scrollChat();
+
+  if (d.total > 0) runTick(d, updateDiscussionTimer, () => {
+    d.ended = true;
+    Sound.alarm(); TG.haptic('warning');
+    toast('Время обсуждения вышло');
+    updateDiscussionTimer();
+  });
+}
+
+function updateDiscussionTimer() {
+  const d = game && game.discussion;
+  if (!d) return;
+  const t = $('#disc-time'), ring = $('#ring-fg'), lbl = $('#disc-label'), btn = $('#timer-toggle');
+  if (!t || !ring) return;
+  const C = 339.29;
+  t.textContent = fmtTime(d.remaining);
+  const frac = d.total ? Math.max(0, Math.min(1, d.remaining / d.total)) : 0;
+  ring.setAttribute('stroke-dashoffset', String(C * (1 - frac)));
+  ring.classList.toggle('low', d.remaining <= 10);
+  if (lbl) lbl.textContent = d.remaining <= 0 ? 'время вышло' : d.running ? 'обсуждение' : 'на паузе';
+  if (btn) btn.textContent = d.running ? 'Пауза' : d.remaining <= 0 ? 'Запустить снова' : 'Продолжить';
+}
+
+/* ---------------------------------------------------------------------
+   17. ГОЛОСОВАНИЕ
+   --------------------------------------------------------------------- */
+function startVote(candidates = null) {
+  const g = game;
+  const alive = alivePlayers().map((p) => p.id);
+  const revote = Array.isArray(candidates);
+  g.phase = 'vote';
+  g.vote = {
+    candidates: revote ? candidates.slice() : alive,
+    voters: alive,
+    idx: 0,
+    ballots: {},
+    round: revote ? 2 : 1,
+    pending: null,
+    mode: settings.voteMode,
+    timer: { remaining: settings.voteTime, running: settings.voteTime > 0 },
+    timeUp: false
+  };
+  g.players.forEach((p) => { p.votes = 0; p.votedFor = undefined; });
+  logEvent(revote ? `Переголосование между: ${candidates.map((id) => byId(id).name).join(', ')}.` : `День ${g.round}: голосование началось.`, 'vote');
+  renderVote();
+}
+
+function renderVote() {
+  setMode('day');
+  if (game.vote.mode === 'host') renderHostVote(); else renderSequentialVote();
+}
+
+/** Голосование по очереди: устройство передаётся каждому живому игроку */
+function renderSequentialVote() {
+  const g = game;
+  const v = g.vote;
+  if (v.idx >= v.voters.length) { tallyVote(); return; }
+  const voter = byId(v.voters[v.idx]);
+  const cands = v.candidates.filter((id) => id !== voter.id).map(byId);
+  const timer = settings.voteTime > 0 ? `<div class="timer-pill" id="vote-timer">${fmtTime(v.timer.remaining)}</div>` : '';
+  mount(`${gameHeader()}
+  <section class="screen">
+    <div class="progress"><i style="width:${(v.idx / v.voters.length) * 100}%"></i></div>
+    <div class="with-chat">
+    <div class="glass panel voter-box">
+      <div class="pass-step">${v.round === 2 ? 'Переголосование · ' : ''}голос ${v.idx + 1} из ${v.voters.length}</div>
+      <h2 class="voter-name">№${voter.num} ${esc(voter.name)}</h2>
+      <p class="muted">голосует против одного из игроков</p>
+      ${timer}
+      ${v.idx === 0 ? hint('Голос отдаётся нажатием на карточку и кнопкой «Отдать голос». Если таймер закончится, голос засчитается как воздержание.') : ''}
+      <div class="pgrid">${cands.map((p) => playerCard(p, { action: 'vote-select', selected: v.pending === p.id })).join('')}</div>
+      <div class="action-bar">
+        <button class="btn btn-ghost" data-action="vote-abstain">Воздержаться</button>
+        <button class="btn btn-gold btn-lg" id="vote-cast" data-action="vote-cast" ${v.pending == null ? 'disabled' : ''}>Отдать голос</button>
+      </div>
+    </div>
+    ${chatPanel(voter.id)}
+    </div>
+  </section>`);
+  scrollChat();
+
+  if (settings.voteTime > 0) {
+    v.timer = { remaining: settings.voteTime, running: true };
+    v.chatPaused = false;
+    runTick(v.timer, () => {
+      const el = $('#vote-timer');
+      if (el) { el.textContent = '' + fmtTime(v.timer.remaining); el.classList.toggle('low', v.timer.remaining <= 5); }
+    }, () => {
+      toast(`Время вышло — ${voter.name} воздерживается`);
+      castVote(null);
+    });
+  }
+}
+
+function castVote(target) {
+  const g = game;
+  if (!g || g.phase !== 'vote') return;
+  const v = g.vote;
+  const voterId = v.voters[v.idx];
+  if (voterId === undefined) return;
+  v.ballots[voterId] = target;
+  v.idx++;
+  v.pending = null;
+  Sound.click();
+  if (v.idx >= v.voters.length) tallyVote(); else renderSequentialVote();
+}
+
+/** Голосование через ведущего: все голоса на одном экране */
+function renderHostVote() {
+  const g = game;
+  const v = g.vote;
+  const rows = v.voters.map((id) => {
+    const p = byId(id);
+    const opts = v.candidates.filter((c) => c !== id).map((c) => {
+      const cp = byId(c);
+      return `<option value="${c}" ${v.ballots[id] === c ? 'selected' : ''}>№${cp.num} ${esc(cp.name)}</option>`;
+    }).join('');
+    return `<div class="hv-row"><span><b>№${p.num}</b>${esc(p.name)}</span><select data-ballot="${id}" aria-label="Голос игрока ${esc(p.name)}"><option value="">— воздерживается —</option>${opts}</select></div>`;
+  }).join('');
+  const timer = settings.voteTime > 0 ? `<div class="timer-pill" id="vote-timer">${fmtTime(v.timer.remaining)}</div>` : '';
+  mount(`${gameHeader()}
+  <section class="screen with-chat">
+    <div class="glass panel">
+      <div class="center">
+        <h2>${v.round === 2 ? 'Переголосование' : 'Голосование'}</h2>
+        <p class="muted">Ведущий отмечает, против кого голосует каждый живой игрок.</p>
+        ${timer}
+      </div>
+      ${hint('Попросите всех одновременно указать пальцем на кандидата — так никто не подстроится под чужой голос.')}
+      <div class="host-rows">${rows}</div>
+      <h3>Предварительный подсчёт</h3>
+      <div id="host-tally">${hostTallyHtml()}</div>
+      <div class="action-bar"><button class="btn btn-gold btn-lg" data-action="vote-finish">Подвести итоги</button></div>
+    </div>
+    ${chatPanel()}
+  </section>`);
+  scrollChat();
+
+  if (settings.voteTime > 0) {
+    if (v.timeUp) { v.timer.running = false; }
+    runTick(v.timer, () => {
+      const el = $('#vote-timer');
+      if (el) { el.textContent = '' + fmtTime(v.timer.remaining); el.classList.toggle('low', v.timer.remaining <= 5); }
+    }, () => {
+      v.timeUp = true;
+      Sound.alarm(); TG.haptic('warning');
+      toast('Время голосования вышло — подведите итоги');
+    });
+  }
+}
+
+function hostTallyHtml() {
+  const v = game.vote;
+  const counts = {};
+  v.candidates.forEach((id) => { counts[id] = 0; });
+  let abst = 0;
+  v.voters.forEach((id) => {
+    const t = v.ballots[id];
+    if (t != null && counts[t] !== undefined) counts[t]++; else abst++;
+  });
+  const chips = v.candidates.filter((id) => counts[id] > 0).sort((a, b) => counts[b] - counts[a])
+    .map((id) => `<span class="chip">№${byId(id).num} ${esc(byId(id).name)} <b>${counts[id]}</b></span>`).join('');
+  return `<div class="comp">${chips}<span class="chip">воздержались <b>${abst}</b></span></div>`;
+}
+
+/** Подсчёт голосов и определение результата */
+function tallyVote() {
+  const g = game;
+  const v = g.vote;
+  stopTick();
+  const counts = {};
+  v.candidates.forEach((id) => { counts[id] = 0; });
+  let abst = 0;
+  v.voters.forEach((vid) => {
+    const t = v.ballots[vid];
+    const voter = byId(vid);
+    if (t != null && counts[t] !== undefined && t !== vid) { counts[t]++; voter.votedFor = t; }
+    else { abst++; voter.votedFor = null; }
+  });
+  g.players.forEach((p) => { p.votes = counts[p.id] || 0; });
+  const max = Math.max(0, ...Object.values(counts));
+  const leaders = max > 0 ? v.candidates.filter((id) => counts[id] === max) : [];
+
+  const summary = v.candidates.filter((id) => counts[id] > 0).sort((a, b) => counts[b] - counts[a])
+    .map((id) => `${byId(id).name} — ${counts[id]}`).join(', ');
+  logEvent(`Итоги голосования: ${summary || 'ни одного голоса'}; воздержались — ${abst}.`, 'vote');
+
+  const res = { counts, abst, max, leaders, outcome: 'none', eliminated: null };
+  if (leaders.length === 1) {
+    const p = byId(leaders[0]);
+    p.alive = false;
+    p.cause = 'vote';
+    p.diedRound = g.round;
+    res.outcome = 'out';
+    res.eliminated = p.id;
+    const reveal = g.diff.revealOnDeath ? ` Роль: ${ROLES[p.role].name}.` : '';
+    logEvent(`Город изгнал ${p.name} (№${p.num}).${reveal}`, 'death');
+    Sound.death();
+    TG.haptic('warning');
+  } else if (leaders.length > 1 && v.round === 1) {
+    res.outcome = 'tie';
+    logEvent('Ничья в голосовании — назначено переголосование.', 'vote');
+  } else {
+    res.outcome = 'none';
+    logEvent(leaders.length > 1 ? 'Повторная ничья — сегодня никто не выбывает.' : 'Никто не набрал голосов — сегодня никто не выбывает.', 'vote');
+  }
+  g.voteResult = res;
+  g.pendingWinner = checkWin();
+  g.phase = 'voteResult';
+  renderVoteResult();
+}
+
+function renderVoteResult() {
+  setMode('day');
+  const g = game;
+  const v = g.vote;
+  const res = g.voteResult;
+  const rows = v.candidates.slice().sort((a, b) => res.counts[b] - res.counts[a]).map((id) => {
+    const p = byId(id);
+    const c = res.counts[id];
+    const w = v.voters.length ? (c / v.voters.length) * 100 : 0;
+    return `<div class="tally-row ${res.leaders.includes(id) ? 'lead' : ''}"><span class="tally-name">№${p.num} ${esc(p.name)}</span><span class="tally-bar"><i style="--w:${w}%"></i></span><span class="tally-num">${c}</span></div>`;
+  }).join('');
+  const ballots = v.voters.map((id) => {
+    const p = byId(id);
+    return `<li>№${p.num} ${esc(p.name)} → ${p.votedFor == null ? 'воздержался' : `№${byId(p.votedFor).num} ${esc(byId(p.votedFor).name)}`}</li>`;
+  }).join('');
+
+  let outcome;
+  if (res.outcome === 'out') {
+    const p = byId(res.eliminated);
+    const r = ROLES[p.role];
+    outcome = `<div class="death-list"><div class="death-item"><small>город изгоняет</small><b>${esc(p.name)}</b><small>№${p.num}${g.diff.revealOnDeath ? ` · <span class="team-${r.team}">${r.icon} ${r.name}</span>` : ' · роль скрыта до конца игры'}</small></div></div>
+      ${g.pendingWinner ? '' : hint('По традиции изгнанный игрок может сказать последнее слово — но без раскрытия своей роли.')}`;
+  } else if (res.outcome === 'tie') {
+    outcome = `<p class="calm" style="color:var(--gold-hi)">Ничья: ${res.leaders.map((id) => esc(byId(id).name)).join(', ')}</p><p class="muted">Кандидаты могут оправдаться, затем город голосует ещё раз — только между ними.</p>`;
+  } else {
+    outcome = `<p class="calm">Сегодня никто не выбывает</p>`;
+  }
+
+  let actions;
+  if (g.pendingWinner) actions = `<div class="banner-win">Игра окончена — одна из сторон добилась своего.</div><div class="action-bar" style="margin-top:14px"><button class="btn btn-gold btn-lg" data-action="to-gameover">Подвести итоги</button></div>`;
+  else if (res.outcome === 'tie') actions = `<div class="action-bar"><button class="btn btn-gold btn-lg" data-action="start-revote">Переголосование</button></div>`;
+  else actions = `<div class="action-bar"><button class="btn btn-wine btn-lg" data-action="next-night">Наступает ночь</button></div>`;
+
+  mount(`${gameHeader()}
+  <section class="screen with-chat">
+    <div>
+    <div class="glass panel">
+      <h2 class="center">${v.round === 2 ? 'Итоги переголосования' : 'Итоги голосования'}</h2>
+      <div class="tally">${rows}</div>
+      <p class="muted">Воздержались: ${res.abst}</p>
+      <details class="ballots"><summary>Кто за кого голосовал</summary><ul>${ballots}</ul></details>
+    </div>
+    <div class="glass panel center">
+      ${outcome}
+      ${actions}
+    </div>
+    </div>
+    ${g.pendingWinner ? '' : chatPanel()}
+  </section>`);
+  scrollChat();
+}
+
+/* ---------------------------------------------------------------------
+   18. ПОБЕДА И ФИНАЛ
+   --------------------------------------------------------------------- */
+/**
+ * Возвращает победителя или null.
+ * Проверяется после каждой ночи и каждого голосования.
+ */
+function checkWin() {
+  const alive = alivePlayers();
+  if (alive.length === 0) return 'draw';
+  const mafia = alive.filter(isMafiaTeam).length;
+  const maniac = alive.some((p) => p.role === 'maniac');
+  const others = alive.length - mafia;
+  if (maniac && alive.length === 1) return 'maniac';
+  if (maniac && mafia === 0 && alive.length <= 2) return 'maniac';
+  if (mafia === 0 && !maniac) return 'town';
+  if (mafia > 0 && mafia >= others) return 'mafia';
+  return null;
+}
+
+function endGame(winner) {
+  const g = game;
+  if (!winner) return;
+  g.phase = 'over';
+  g.winner = winner;
+  g.endTime = Date.now();
+  logEvent(`Партия окончена: ${WINNERS[winner].title.toLowerCase()}.`, 'info');
+  if (!g.saved) {
+    g.saved = true;
+    stats.games++;
+    stats[winner] = (stats[winner] || 0) + 1;
+    stats.history.unshift({
+      date: new Date().toISOString(),
+      winner,
+      players: g.players.length,
+      days: g.round,
+      duration: Math.round((g.endTime - g.startTime) / 1000),
+      difficulty: g.diff.name
+    });
+    stats.history = stats.history.slice(0, 15);
+    saveStats();
+  }
+  Sound.win();
+  TG.haptic('success');
+  renderGameOver();
+}
+
+function renderGameOver() {
+  setMode('day');
+  const g = game;
+  const w = WINNERS[g.winner] || WINNERS.draw;
+  const dur = Math.round(((g.endTime || Date.now()) - g.startTime) / 1000);
+  const alive = alivePlayers();
+  const winnersTeam = g.winner === 'draw' ? [] : g.players.filter((p) => ROLES[p.role].team === g.winner);
+  const kills = g.players.filter((p) => !p.alive && p.cause !== 'vote').length;
+  const exiled = g.players.filter((p) => p.cause === 'vote').length;
+
+  mount(`${gameHeader()}
+  <section class="screen">
+    <div class="glass panel over-hero w-${g.winner}">
+      <h2 class="over-title">${w.title}</h2>
+      <p class="muted">${w.text}</p>
+      ${winnersTeam.length ? `<p style="margin-top:12px"><b>Победители:</b> ${winnersTeam.map((p) => esc(p.name)).join(', ')}</p>` : ''}
+    </div>
+    <div class="glass panel">
+      <h3>Статистика партии</h3>
+      <div class="stat-grid">
+        <div class="stat"><b>${g.round}</b><small>${plural(g.round, 'день', 'дня', 'дней')}</small></div>
+        <div class="stat"><b>${fmtTime(dur)}</b><small>длительность</small></div>
+        <div class="stat"><b>${alive.length}</b><small>выжили из ${g.players.length}</small></div>
+        <div class="stat"><b>${kills}</b><small>убито ночью</small></div>
+        <div class="stat"><b>${exiled}</b><small>изгнано днём</small></div>
+      </div>
+    </div>
+    <div class="glass panel">
+      <h3>Все роли</h3>
+      <div class="pgrid">${g.players.map((p) => playerCard(p)).join('')}</div>
+    </div>
+    ${g.chat.length ? `<div class="glass panel">
+      <h3>Предположения в чате</h3>
+      ${guessScoreHtml()}
+      <div class="chat-log">${chatLogHtml()}</div>
+    </div>` : ''}
+    <div class="glass panel">
+      <h3>Хроника партии</h3>
+      <p class="muted" style="margin-bottom:10px;font-size:.88rem">Теперь видны и секретные ночные действия.</p>
+      <ul class="log-list">${g.log.map((e) => `<li class="k-${e.secret ? 'secret' : e.kind}"><small>${e.secret ? 'секретно · ' : ''}Раунд ${e.round}</small>${esc(e.text)}</li>`).join('')}</ul>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-ghost" data-action="go-menu">Главное меню</button>
+      <button class="btn btn-glass" data-action="go-setup-fresh">Изменить состав</button>
+      <button class="btn btn-gold btn-lg" data-action="replay">Сыграть ещё раз</button>
+    </div>
+  </section>`);
+}
+
+/* ---------------------------------------------------------------------
+   19. НАВИГАЦИЯ ПО ФАЗАМ
+   --------------------------------------------------------------------- */
+function resumeGame() {
+  if (!game) { renderMenu(); return; }
+  const g = game;
+  switch (g.phase) {
+    case 'reveal': g.revealStage = 'pass'; renderReveal(); break; // не показываем чужую роль после возврата
+    case 'night':
+      if (g.night && g.night.stage === 'result') g.night.resultShown = false;
+      renderNight();
+      break;
+    case 'morning': renderMorning(); break;
+    case 'discussion': renderDiscussion(); break;
+    case 'vote': renderVote(); break;
+    case 'voteResult': renderVoteResult(); break;
+    case 'over': renderGameOver(); break;
+    default: renderMenu();
+  }
+}
+
+/* ---------------------------------------------------------------------
+   20. ОБРАБОТЧИКИ ДЕЙСТВИЙ (делегирование кликов)
+   --------------------------------------------------------------------- */
+const ACTIONS = {
+  // --- навигация ---
+  'go-menu': () => { closeDrawer(); renderMenu(); },
+  'go-rules': () => renderRules(),
+  'go-settings': () => renderSettings(),
+  'go-stats': () => renderStats(),
+  'resume': () => resumeGame(),
+  'go-setup': () => {
+    if (game && game.phase !== 'over') {
+      confirmDialog({
+        title: 'Начать новую игру?',
+        text: 'Текущая партия будет прервана и не попадёт в статистику.',
+        ok: 'Прервать и начать',
+        onOk: () => { game = null; renderSetup(); }
+      });
+    } else { game = null; renderSetup(); }
+  },
+  'go-setup-fresh': () => { game = null; renderSetup(); },
+  'exit-menu': () => { closeDrawer(); renderMenu(); toast('Партия на паузе — её можно продолжить из меню'); },
+  'restart-game': () => confirmDialog({
+    title: 'Перезапустить партию?',
+    text: 'Роли будут розданы заново с тем же составом. Текущий прогресс будет потерян.',
+    ok: 'Перезапустить',
+    onOk: () => { closeDrawer(); createGame(); }
+  }),
+  'replay': () => createGame(),
+
+  // --- настройка партии ---
+  'count-inc': () => setCount(setup.count + 1),
+  'count-dec': () => setCount(setup.count - 1),
+  'mafia-inc': () => { setup.mafia = Math.min(maxMafia(setup.count), setup.mafia + 1); saveSetup(); renderSetup(); },
+  'mafia-dec': () => { setup.mafia = Math.max(1, setup.mafia - 1); saveSetup(); renderSetup(); },
+  'names-auto': () => {
+    setup.names = setup.names.map((n, i) => n.trim() || `Игрок ${i + 1}`);
+    saveSetup(); renderSetup(); toast('Пустые имена заполнены');
+  },
+  'names-clear': () => { setup.names = setup.names.map(() => ''); saveSetup(); renderSetup(); },
+  'toggle-role': (el) => { const r = el.dataset.role; setup.roles[r] = !setup.roles[r]; saveSetup(); renderSetup(); },
+  'set-diff': (el) => {
+    setup.difficulty = el.dataset.diff;
+    if (setup.difficulty === 'easy' && !settings.hints) { settings.hints = true; saveSettings(); }
+    saveSetup(); renderSetup();
+  },
+  'start-game': () => createGame(),
+
+  // --- раздача ролей ---
+  'reveal-show': () => { game.revealStage = 'shown'; Sound.flip(); TG.haptic('medium'); renderReveal(); },
+  'sound-test': (el) => {
+    if (!settings.sound) { toast('Сначала включите звук'); return; }
+    const k = el.dataset.kind;
+    if (k === 'night') Sound.night(); else if (k === 'day') Sound.day(); else Sound.win();
+  },
+  'reveal-hide': () => { game.revealIdx++; game.revealStage = 'pass'; renderReveal(); },
+
+  // --- ночь ---
+  'start-night': () => startNight(),
+  'night-select': (el) => {
+    const ns = game.night;
+    const id = Number(el.dataset.id);
+    ns.pending = ns.pending === id ? null : id;
+    $$('.pcard[data-action="night-select"]').forEach((c) => {
+      const on = Number(c.dataset.id) === ns.pending;
+      c.classList.toggle('selected', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    const btn = $('#night-confirm');
+    if (btn) btn.disabled = ns.pending == null;
+  },
+  'night-confirm': () => {
+    const ns = game.night;
+    if (ns.pending == null) return;
+    const role = ns.steps[ns.idx];
+    ns.choices[role] = ns.pending;
+    if (role === 'commissar' || role === 'don') {
+      ns.checkResult = computeCheck(role, ns.pending);
+      ns.stage = 'result';
+      ns.resultShown = false;
+      renderNight();
+    } else {
+      nightAdvance();
+    }
+  },
+  'night-skip': () => {
+    const ns = game.night;
+    const role = ns.steps[ns.idx];
+    ns.choices[role] = null;
+    if (role === 'commissar' || role === 'don') logEvent(`${ROLES[role].name} пропустил проверку.`, 'secret', true);
+    nightAdvance();
+  },
+  'night-show-result': () => { game.night.resultShown = true; renderNight(); },
+  'night-next': () => nightAdvance(),
+
+  // --- день ---
+  'go-discussion': () => startDiscussion(),
+  'timer-toggle': () => {
+    const d = game.discussion;
+    if (d.remaining <= 0) { d.remaining = d.total; d.ended = false; }
+    d.running = !d.running;
+    if (d.running && !tickHandle) { renderDiscussion(); return; }
+    updateDiscussionTimer();
+  },
+  'timer-add': () => {
+    const d = game.discussion;
+    d.remaining += 30;
+    d.total = Math.max(d.total, d.remaining);
+    if (!tickHandle) { d.running = true; renderDiscussion(); return; }
+    updateDiscussionTimer();
+  },
+  'timer-reset': () => {
+    const d = game.discussion;
+    d.total = settings.discussionTime || d.total;
+    d.remaining = d.total;
+    d.running = true;
+    d.ended = false;
+    renderDiscussion();
+  },
+  'start-vote': () => startVote(),
+  'vote-select': (el) => {
+    const v = game.vote;
+    const id = Number(el.dataset.id);
+    v.pending = v.pending === id ? null : id;
+    $$('.pcard[data-action="vote-select"]').forEach((c) => {
+      const on = Number(c.dataset.id) === v.pending;
+      c.classList.toggle('selected', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    const btn = $('#vote-cast');
+    if (btn) btn.disabled = v.pending == null;
+  },
+  'vote-cast': () => { if (game.vote.pending != null) castVote(game.vote.pending); },
+  'vote-abstain': () => castVote(null),
+  'vote-finish': () => tallyVote(),
+  'start-revote': () => startVote(game.voteResult.leaders),
+  'next-night': () => { game.round++; startNight(); },
+  'to-gameover': () => endGame(game.pendingWinner),
+
+  // --- панель игроков и журнал ---
+  'open-players': () => openDrawer('players'),
+  'open-log': () => openDrawer('log'),
+  'open-chat': () => openDrawer('chat'),
+  'chat-send': () => sendChat(),
+  'close-drawer': () => closeDrawer(),
+  'drawer-tab': (el) => { drawerTab = el.dataset.tab; renderDrawer(); },
+  'select-player': (el) => {
+    const id = Number(el.dataset.id);
+    game.selectedId = game.selectedId === id ? null : id;
+    renderDrawer();
+    $$('#app .pcard[data-action="select-player"]').forEach((c) => {
+      const on = Number(c.dataset.id) === game.selectedId;
+      c.classList.toggle('selected', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+  },
+
+  // --- настройки ---
+  'toggle-sound': (el) => {
+    settings.sound = !settings.sound;
+    saveSettings();
+    el.textContent = settings.sound ? 'Звук вкл' : 'Звук выкл';
+    Sound.setEnabled(settings.sound);
+    toast(settings.sound ? 'Звук включён' : 'Звук выключен');
+  },
+  'setting-toggle': (el) => {
+    const k = el.dataset.key;
+    settings[k] = !settings[k];
+    saveSettings();
+    if (k === 'sound') Sound.setEnabled(settings.sound);
+    el.classList.toggle('on', settings[k]);
+    el.setAttribute('aria-checked', String(settings[k]));
+  },
+  'reset-settings': () => confirmDialog({
+    title: 'Вернуть настройки по умолчанию?',
+    text: 'Таймеры, звук, подсказки и способ голосования вернутся к исходным значениям.',
+    ok: 'Вернуть', danger: false,
+    onOk: () => { settings = Object.assign({}, DEFAULT_SETTINGS); saveSettings(); Sound.setEnabled(settings.sound); renderSettings(); toast('Настройки сброшены'); }
+  }),
+  'reset-stats': () => confirmDialog({
+    title: 'Очистить статистику?',
+    text: 'Счёт побед и история партий будут удалены без возможности восстановления.',
+    ok: 'Очистить',
+    onOk: () => {
+      stats = JSON.parse(JSON.stringify(DEFAULT_STATS));
+      saveStats();
+      toast('Статистика очищена');
+      if ($('.stat-grid')) renderStats();
+    }
+  })
+};
+
+// Звук клика не нужен для частых выборов карточек
+const QUIET_ACTIONS = new Set(['night-select', 'vote-select', 'select-player']);
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.action];
+  if (!fn) return;
+  if (!QUIET_ACTIONS.has(el.dataset.action)) Sound.click();
+  TG.haptic(QUIET_ACTIONS.has(el.dataset.action) ? 'select' : 'light');
+  try {
+    fn(el);
+  } catch (err) {
+    console.error(err);
+    toast('Что-то пошло не так. Вернитесь в меню и продолжите партию.');
+  }
+});
+
+// Поля имён: обновляем состояние без полной перерисовки
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.nameIdx !== undefined) {
+    setup.names[Number(t.dataset.nameIdx)] = t.value.slice(0, 16);
+    saveSetup();
+    renderSetupSummary();
+  } else if (t.id === 'count-range') {
+    const val = $('#count-val');
+    if (val) val.textContent = t.value;
+  } else if (t.dataset.setting === 'discussionTime' || t.dataset.setting === 'voteTime') {
+    const k = t.dataset.setting;
+    settings[k] = Number(t.value);
+    saveSettings();
+    const out = $('#val-' + k);
+    if (out) out.textContent = k === 'discussionTime' ? fmtDiscussion(settings[k]) : fmtVote(settings[k]);
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'count-range') {
+    setCount(Number(t.value));
+  } else if (t.dataset.setting === 'voteMode') {
+    settings.voteMode = t.value === 'host' ? 'host' : 'sequential';
+    saveSettings();
+    toast('Способ голосования сохранён');
+  } else if (t.dataset.ballot !== undefined && game && game.vote) {
+    game.vote.ballots[Number(t.dataset.ballot)] = t.value === '' ? null : Number(t.value);
+    TG.haptic('select');
+    const box = $('#host-tally');
+    if (box) box.innerHTML = hostTallyHtml();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'chat-text') { e.preventDefault(); sendChat(); return; }
+  if (e.key !== 'Escape') return;
+  const m = $('#modal');
+  if (m.classList.contains('show')) { m.classList.remove('show'); m.innerHTML = ''; m.onclick = null; return; }
+  if ($('#drawer').classList.contains('open')) closeDrawer();
+});
+
+/** Пока игрок пишет в чат, личный таймер голоса стоит на паузе */
+const voteTimerPausable = () => game && game.phase === 'vote' && game.vote && game.vote.mode === 'sequential' && settings.voteTime > 0 && game.vote.timer.remaining > 0;
+document.addEventListener('focusin', (e) => {
+  if (!e.target.closest || !e.target.closest('.chat') || !voteTimerPausable()) return;
+  game.vote.timer.running = false;
+  game.vote.chatPaused = true;
+  const el = $('#vote-timer');
+  if (el) el.textContent = 'пауза: идёт переписка';
+});
+document.addEventListener('focusout', (e) => {
+  if (!game || !game.vote || !game.vote.chatPaused) return;
+  const next = e.relatedTarget;
+  if (next && next.closest && next.closest('.chat')) return;
+  game.vote.chatPaused = false;
+  if (voteTimerPausable()) game.vote.timer.running = true;
+});
+
+/* ---------------------------------------------------------------------
+   21. ЗАПУСК
+   --------------------------------------------------------------------- */
+renderMenu();
+// Подключаем Telegram, как только загрузится его библиотека
+if (window.Telegram && window.Telegram.WebApp) TG.attach();
+else { const sdk = document.getElementById('tg-sdk'); if (sdk) sdk.addEventListener('load', () => TG.attach()); }
+</script>
+</body>
+</html>

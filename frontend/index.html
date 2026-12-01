@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d0f">
+  <title>Mafia Online</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="./config.js"></script>
+  <style>
+    :root { color-scheme:dark; font-family:system-ui,-apple-system,sans-serif; background:#0d0d0f; color:#f4eee8 }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top,#32191d 0,#0d0d0f 55%); padding:24px 16px }
+    main { max-width:520px; margin:5vh auto; }
+    .card { background:#171619; border:1px solid #393238; border-radius:20px; padding:24px; box-shadow:0 18px 60px #0008 }
+    h1 { letter-spacing:.12em; margin:0 0 8px; font-size:clamp(28px,8vw,42px) }
+    p { color:#c4b9b7; line-height:1.5 }
+    label { display:block; color:#c4b9b7; margin:18px 0 7px; font-size:14px }
+    input { width:100%; padding:14px; border-radius:12px; border:1px solid #51464b; background:#0f0e10; color:white; font-size:17px }
+    button { width:100%; padding:15px; margin-top:12px; border:0; border-radius:12px; background:#a83242; color:white; font-size:16px; font-weight:700; cursor:pointer }
+    button.secondary { background:#29252a; border:1px solid #51464b }
+    button:disabled { opacity:.55; cursor:wait }
+    #status { min-height:24px; margin-top:16px; font-size:14px; color:#e6c4a2 }
+    #room { display:none; margin-top:20px; border-top:1px solid #393238; padding-top:18px }
+    .code { font-size:30px; letter-spacing:.2em; font-weight:800; text-align:center; padding:12px; background:#0e0d0f; border-radius:12px }
+    .small { font-size:12px; color:#93898a }
+    a { color:#e6b5a8 }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>MAFIA</h1>
+    <p>Создай комнату или присоединись к друзьям. Игровой процесс будет автоматически управляться сервером — ведущий не нужен.</p>
+    <label for="name">Твоё имя в игре</label>
+    <input id="name" maxlength="24" autocomplete="nickname" placeholder="Например, Алекс">
+    <button id="create">Создать комнату</button>
+    <label for="code">Код комнаты</label>
+    <input id="code" maxlength="6" autocapitalize="characters" placeholder="Например, A7K9Q2">
+    <button id="join" class="secondary">Войти в комнату</button>
+    <div id="status" role="status">Подключение к серверу…</div>
+    <div id="room">
+      <p>Код для приглашения:</p>
+      <div class="code" id="roomCode"></div>
+      <p id="players"></p>
+      <button id="copy" class="secondary">Скопировать ссылку-приглашение</button>
+      <p class="small">Это первый этап сетевой версии: комнаты и список участников. Игровые фазы и раздача секретных ролей будут подключены следующим этапом.</p>
+    </div>
+  </section>
+</main>
+<script src="./lobby.js"></script>
+</body>
+</html>
